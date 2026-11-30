@@ -1,0 +1,966 @@
+{
+	"note": "What well known plugins keep in the database: the starts of their option names, table names (without the site prefix) and scheduled hook names. `logs` are tables that are that plugin's own records and are only ever reported. Every start is specific to the plugin; a short start such as wc_ or wf is never used alone.",
+	"plugins": [
+		{
+			"name": "Yoast SEO",
+			"slugs": [
+				"wordpress-seo",
+				"wordpress-seo-premium",
+				"wpseo-news",
+				"wpseo-video",
+				"wpseo-local",
+				"wpseo-woocommerce"
+			],
+			"options": [
+				"wpseo"
+			],
+			"tables": [
+				"yoast_indexable",
+				"yoast_migrations",
+				"yoast_primary_term",
+				"yoast_seo_links",
+				"yoast_seo_meta",
+				"yoast_prominent_words"
+			],
+			"cron": [
+				"wpseo_",
+				"wpseo-"
+			],
+			"logs": []
+		},
+		{
+			"name": "Rank Math SEO",
+			"slugs": [
+				"seo-by-rank-math",
+				"seo-by-rank-math-pro"
+			],
+			"options": [
+				"rank_math_",
+				"rank-math-"
+			],
+			"tables": [
+				"rank_math_"
+			],
+			"cron": [
+				"rank_math_",
+				"rank_math/"
+			],
+			"logs": [
+				"rank_math_404_logs",
+				"rank_math_redirections_cache"
+			]
+		},
+		{
+			"name": "All in One SEO",
+			"slugs": [
+				"all-in-one-seo-pack",
+				"all-in-one-seo-pack-pro",
+				"broken-link-checker-seo",
+				"aioseo-pro"
+			],
+			"options": [
+				"aioseo_",
+				"aioseop_"
+			],
+			"tables": [
+				"aioseo_"
+			],
+			"cron": [
+				"aioseo_"
+			],
+			"logs": []
+		},
+		{
+			"name": "WooCommerce",
+			"slugs": [
+				"woocommerce",
+				"woocommerce-payments",
+				"woocommerce-subscriptions"
+			],
+			"options": [
+				"woocommerce_"
+			],
+			"tables": [
+				"woocommerce_",
+				"wc_admin_",
+				"wc_orders",
+				"wc_order_",
+				"wc_product_",
+				"wc_customer_lookup",
+				"wc_download_log",
+				"wc_webhooks",
+				"wc_tax_rate_classes",
+				"wc_reserved_stock",
+				"wc_rate_limits",
+				"wc_category_lookup"
+			],
+			"cron": [
+				"woocommerce_",
+				"wc_admin_"
+			],
+			"logs": []
+		},
+		{
+			"name": "Elementor",
+			"slugs": [
+				"elementor",
+				"elementor-pro",
+				"pro-elements"
+			],
+			"options": [
+				"elementor_",
+				"_elementor_"
+			],
+			"tables": [
+				"e_events",
+				"e_notes",
+				"e_submissions"
+			],
+			"cron": [
+				"elementor/"
+			],
+			"logs": []
+		},
+		{
+			"name": "Jetpack",
+			"slugs": [
+				"jetpack",
+				"woocommerce",
+				"woocommerce-payments",
+				"jetpack-boost",
+				"jetpack-protect",
+				"jetpack-backup",
+				"jetpack-social",
+				"jetpack-search",
+				"jetpack-videopress",
+				"jetpack-starter-plan",
+				"automattic-for-agencies-client",
+				"vaultpress",
+				"wpcomsh",
+				"woocommerce-subscriptions"
+			],
+			"options": [
+				"jetpack_"
+			],
+			"tables": [],
+			"cron": [
+				"jetpack_"
+			],
+			"logs": []
+		},
+		{
+			"name": "Wordfence Security",
+			"slugs": [
+				"wordfence",
+				"wordfence-login-security"
+			],
+			"options": [
+				"wordfence_",
+				"wordfenceActivated"
+			],
+			"tables": [
+				"wfblockediplog",
+				"wfblocks7",
+				"wfconfig",
+				"wfcrawlers",
+				"wffilechanges",
+				"wffilemods",
+				"wfhits",
+				"wfhoover",
+				"wfissues",
+				"wfknownfilelist",
+				"wflivetraffichuman",
+				"wflocs",
+				"wflogins",
+				"wfls_2fa_secrets",
+				"wfls_settings",
+				"wfls_role_counts",
+				"wfnotifications",
+				"wfpendingissues",
+				"wfreversecache",
+				"wfsnipcache",
+				"wfstatus",
+				"wftrafficrates",
+				"wfwaffailures",
+				"wfsecurityevents",
+				"wfauditevents"
+			],
+			"cron": [
+				"wordfence_"
+			],
+			"logs": [
+				"wfhits",
+				"wflogins",
+				"wfsecurityevents",
+				"wfauditevents"
+			]
+		},
+		{
+			"name": "Contact Form 7",
+			"slugs": [
+				"contact-form-7"
+			],
+			"options": [
+				"wpcf7"
+			],
+			"tables": [],
+			"cron": [],
+			"logs": []
+		},
+		{
+			"name": "WPForms",
+			"slugs": [
+				"wpforms-lite",
+				"wpforms",
+				"wpforms-pro"
+			],
+			"options": [
+				"wpforms_"
+			],
+			"tables": [
+				"wpforms_"
+			],
+			"cron": [
+				"wpforms_"
+			],
+			"logs": [
+				"wpforms_logs"
+			]
+		},
+		{
+			"name": "Gravity Forms",
+			"slugs": [
+				"gravityforms"
+			],
+			"options": [
+				"gravityformsaddon_",
+				"gform_",
+				"rg_gforms_"
+			],
+			"tables": [
+				"gf_form",
+				"gf_entry",
+				"gf_draft_submissions",
+				"gf_addon_feed",
+				"gf_rest_api_keys",
+				"rg_form",
+				"rg_lead"
+			],
+			"cron": [
+				"gravityforms_cron"
+			],
+			"logs": []
+		},
+		{
+			"name": "Ninja Forms",
+			"slugs": [
+				"ninja-forms"
+			],
+			"options": [
+				"ninja_forms_"
+			],
+			"tables": [
+				"nf3_actions",
+				"nf3_action_meta",
+				"nf3_fields",
+				"nf3_field_meta",
+				"nf3_forms",
+				"nf3_form_meta",
+				"nf3_objects",
+				"nf3_object_meta",
+				"nf3_relationships",
+				"nf3_chunks",
+				"nf3_upgrades"
+			],
+			"cron": [
+				"ninja_forms_"
+			],
+			"logs": []
+		},
+		{
+			"name": "Akismet",
+			"slugs": [
+				"akismet"
+			],
+			"options": [
+				"akismet_"
+			],
+			"tables": [],
+			"cron": [
+				"akismet_"
+			],
+			"logs": []
+		},
+		{
+			"name": "UpdraftPlus",
+			"slugs": [
+				"updraftplus"
+			],
+			"options": [
+				"updraft_",
+				"updraftplus_"
+			],
+			"tables": [],
+			"cron": [
+				"updraft_",
+				"updraftplus_"
+			],
+			"logs": []
+		},
+		{
+			"name": "WP Rocket",
+			"slugs": [
+				"wp-rocket",
+				"rocket-lazy-load"
+			],
+			"options": [
+				"wp_rocket_",
+				"rocket_"
+			],
+			"tables": [
+				"wpr_rocket_cache",
+				"wpr_rucss_used_css",
+				"wpr_above_the_fold",
+				"wpr_lazy_render_content"
+			],
+			"cron": [
+				"rocket_"
+			],
+			"logs": []
+		},
+		{
+			"name": "W3 Total Cache",
+			"slugs": [
+				"w3-total-cache"
+			],
+			"options": [
+				"w3tc_"
+			],
+			"tables": [],
+			"cron": [
+				"w3tc_",
+				"w3_objectcache",
+				"w3_dbcache",
+				"w3_pgcache",
+				"w3_minify"
+			],
+			"logs": []
+		},
+		{
+			"name": "WP Super Cache",
+			"slugs": [
+				"wp-super-cache"
+			],
+			"options": [
+				"wpsupercache_",
+				"supercache_",
+				"wp_super_cache_",
+				"ossdl_"
+			],
+			"tables": [],
+			"cron": [
+				"wp_cache_gc",
+				"wp_cache_full_preload_hook",
+				"wp_cache_preload_hook",
+				"wp_cache_add_site_cache_index"
+			],
+			"logs": []
+		},
+		{
+			"name": "LiteSpeed Cache",
+			"slugs": [
+				"litespeed-cache"
+			],
+			"options": [
+				"litespeed."
+			],
+			"tables": [
+				"litespeed_"
+			],
+			"cron": [
+				"litespeed_"
+			],
+			"logs": []
+		},
+		{
+			"name": "Autoptimize",
+			"slugs": [
+				"autoptimize"
+			],
+			"options": [
+				"autoptimize_"
+			],
+			"tables": [],
+			"cron": [
+				"autoptimize_"
+			],
+			"logs": []
+		},
+		{
+			"name": "Redirection",
+			"slugs": [
+				"redirection"
+			],
+			"options": [
+				"redirection_"
+			],
+			"tables": [
+				"redirection_"
+			],
+			"cron": [
+				"redirection_"
+			],
+			"logs": [
+				"redirection_logs",
+				"redirection_404"
+			]
+		},
+		{
+			"name": "WPCode",
+			"slugs": [
+				"insert-headers-and-footers",
+				"wpcode-premium"
+			],
+			"options": [
+				"wpcode_",
+				"ihaf_"
+			],
+			"tables": [],
+			"cron": [
+				"wpcode_"
+			],
+			"logs": []
+		},
+		{
+			"name": "Code Snippets",
+			"slugs": [
+				"code-snippets",
+				"code-snippets-pro"
+			],
+			"options": [
+				"code_snippets_"
+			],
+			"tables": [
+				"=snippets",
+				"=ms_snippets"
+			],
+			"cron": [
+				"code_snippets"
+			],
+			"logs": []
+		},
+		{
+			"name": "MonsterInsights",
+			"slugs": [
+				"google-analytics-for-wordpress",
+				"google-analytics-premium"
+			],
+			"options": [
+				"monsterinsights_"
+			],
+			"tables": [],
+			"cron": [
+				"monsterinsights_"
+			],
+			"logs": []
+		},
+		{
+			"name": "Site Kit by Google",
+			"slugs": [
+				"google-site-kit"
+			],
+			"options": [
+				"googlesitekit_"
+			],
+			"tables": [],
+			"cron": [
+				"googlesitekit_"
+			],
+			"logs": []
+		},
+		{
+			"name": "MC4WP: Mailchimp for WordPress",
+			"slugs": [
+				"mailchimp-for-wp"
+			],
+			"options": [
+				"mc4wp_"
+			],
+			"tables": [],
+			"cron": [
+				"mc4wp_"
+			],
+			"logs": []
+		},
+		{
+			"name": "WP Mail SMTP",
+			"slugs": [
+				"wp-mail-smtp",
+				"wp-mail-smtp-pro"
+			],
+			"options": [
+				"wp_mail_smtp"
+			],
+			"tables": [
+				"wpmailsmtp_"
+			],
+			"cron": [
+				"wp_mail_smtp_"
+			],
+			"logs": [
+				"wpmailsmtp_emails_log",
+				"wpmailsmtp_debug_events"
+			]
+		},
+		{
+			"name": "Smush",
+			"slugs": [
+				"wp-smushit",
+				"wp-smush-pro"
+			],
+			"options": [
+				"wp-smush-",
+				"wp_smush_"
+			],
+			"tables": [],
+			"cron": [
+				"wp-smush-",
+				"wp_smush_"
+			],
+			"logs": []
+		},
+		{
+			"name": "ShortPixel Image Optimizer",
+			"slugs": [
+				"shortpixel-image-optimiser"
+			],
+			"options": [
+				"wp-short-pixel-",
+				"shortpixel_"
+			],
+			"tables": [
+				"shortpixel_"
+			],
+			"cron": [
+				"shortpixel_"
+			],
+			"logs": []
+		},
+		{
+			"name": "Imagify",
+			"slugs": [
+				"imagify"
+			],
+			"options": [
+				"imagify_"
+			],
+			"tables": [
+				"imagify_"
+			],
+			"cron": [
+				"imagify_"
+			],
+			"logs": []
+		},
+		{
+			"name": "EWWW Image Optimizer",
+			"slugs": [
+				"ewww-image-optimizer",
+				"ewww-image-optimizer-cloud",
+				"easy-image-optimizer"
+			],
+			"options": [
+				"ewww_image_optimizer_",
+				"exactdn_"
+			],
+			"tables": [
+				"ewwwio_images",
+				"ewwwio_queue"
+			],
+			"cron": [
+				"ewww_image_optimizer_"
+			],
+			"logs": []
+		},
+		{
+			"name": "Really Simple Security",
+			"slugs": [
+				"really-simple-ssl"
+			],
+			"options": [
+				"rsssl_"
+			],
+			"tables": [],
+			"cron": [
+				"rsssl_"
+			],
+			"logs": []
+		},
+		{
+			"name": "Solid Security",
+			"slugs": [
+				"better-wp-security",
+				"ithemes-security-pro",
+				"solid-security-pro"
+			],
+			"options": [
+				"itsec_",
+				"itsec-"
+			],
+			"tables": [
+				"itsec_"
+			],
+			"cron": [
+				"itsec_"
+			],
+			"logs": [
+				"itsec_logs"
+			]
+		},
+		{
+			"name": "Sucuri Security",
+			"slugs": [
+				"sucuri-scanner"
+			],
+			"options": [
+				"sucuriscan_"
+			],
+			"tables": [],
+			"cron": [
+				"sucuriscan_"
+			],
+			"logs": []
+		},
+		{
+			"name": "All-in-One WP Migration",
+			"slugs": [
+				"all-in-one-wp-migration"
+			],
+			"options": [
+				"ai1wm_"
+			],
+			"tables": [],
+			"cron": [
+				"ai1wm_"
+			],
+			"logs": []
+		},
+		{
+			"name": "Duplicator",
+			"slugs": [
+				"duplicator",
+				"duplicator-pro"
+			],
+			"options": [
+				"duplicator_"
+			],
+			"tables": [
+				"duplicator_"
+			],
+			"cron": [
+				"duplicator_"
+			],
+			"logs": []
+		},
+		{
+			"name": "WP Activity Log",
+			"slugs": [
+				"wp-security-audit-log"
+			],
+			"options": [
+				"wsal_",
+				"wsal-"
+			],
+			"tables": [
+				"wsal_"
+			],
+			"cron": [
+				"wsal_"
+			],
+			"logs": [
+				"wsal_occurrences",
+				"wsal_metadata"
+			]
+		},
+		{
+			"name": "Simple History",
+			"slugs": [
+				"simple-history"
+			],
+			"options": [
+				"simple_history_"
+			],
+			"tables": [
+				"simple_history"
+			],
+			"cron": [
+				"simple_history"
+			],
+			"logs": [
+				"simple_history",
+				"simple_history_contexts"
+			]
+		},
+		{
+			"name": "The Events Calendar",
+			"slugs": [
+				"the-events-calendar",
+				"events-calendar-pro",
+				"event-tickets",
+				"event-tickets-plus",
+				"the-events-calendar-filterbar",
+				"events-community",
+				"events-virtual",
+				"tribe-common",
+				"event-automator"
+			],
+			"options": [
+				"tribe_events",
+				"tribe_"
+			],
+			"tables": [
+				"tec_events",
+				"tec_occurrences"
+			],
+			"cron": [
+				"tribe_"
+			],
+			"logs": []
+		},
+		{
+			"name": "TablePress",
+			"slugs": [
+				"tablepress"
+			],
+			"options": [
+				"tablepress_"
+			],
+			"tables": [],
+			"cron": [],
+			"logs": []
+		},
+		{
+			"name": "Loco Translate",
+			"slugs": [
+				"loco-translate"
+			],
+			"options": [
+				"loco_"
+			],
+			"tables": [],
+			"cron": [],
+			"logs": []
+		},
+		{
+			"name": "WPML",
+			"slugs": [
+				"sitepress-multilingual-cms",
+				"wp-mail-logging",
+				"wpml-string-translation",
+				"woocommerce-multilingual"
+			],
+			"options": [
+				"icl_sitepress_",
+				"wpml_"
+			],
+			"tables": [
+				"icl_translations",
+				"icl_translation_status",
+				"icl_translate_job",
+				"icl_translate",
+				"icl_strings",
+				"icl_string_translations",
+				"icl_string_positions",
+				"icl_string_packages",
+				"icl_string_status",
+				"icl_string_batches",
+				"icl_languages",
+				"icl_languages_translations",
+				"icl_locale_map",
+				"icl_flags",
+				"icl_content_status",
+				"icl_core_status",
+				"icl_message_status",
+				"icl_node",
+				"icl_reminders",
+				"icl_mo_files_domains",
+				"icl_background_task",
+				"icl_translation_batches",
+				"icl_translation_downloads"
+			],
+			"cron": [
+				"wpml_"
+			],
+			"logs": []
+		},
+		{
+			"name": "Polylang",
+			"slugs": [
+				"polylang",
+				"polylang-pro"
+			],
+			"options": [
+				"polylang"
+			],
+			"tables": [],
+			"cron": [
+				"polylang_"
+			],
+			"logs": []
+		},
+		{
+			"name": "Broken Link Checker",
+			"slugs": [
+				"broken-link-checker"
+			],
+			"options": [
+				"wsblc_"
+			],
+			"tables": [
+				"blc_links",
+				"blc_instances",
+				"blc_filters",
+				"blc_synch"
+			],
+			"cron": [
+				"blc_cron"
+			],
+			"logs": []
+		},
+		{
+			"name": "Yoast Duplicate Post",
+			"slugs": [
+				"duplicate-post"
+			],
+			"options": [
+				"duplicate_post_"
+			],
+			"tables": [],
+			"cron": [],
+			"logs": []
+		},
+		{
+			"name": "Limit Login Attempts Reloaded",
+			"slugs": [
+				"limit-login-attempts-reloaded",
+				"limit-login-attempts"
+			],
+			"options": [
+				"limit_login_"
+			],
+			"tables": [],
+			"cron": [
+				"limit_login_"
+			],
+			"logs": []
+		},
+		{
+			"name": "Complianz",
+			"slugs": [
+				"complianz-gdpr",
+				"complianz-gdpr-premium",
+				"complianz-terms-conditions"
+			],
+			"options": [
+				"cmplz_",
+				"complianz_"
+			],
+			"tables": [
+				"cmplz_cookies",
+				"cmplz_services",
+				"cmplz_cookiebanners",
+				"cmplz_statistics",
+				"cmplz_dnsmpd"
+			],
+			"cron": [
+				"cmplz_"
+			],
+			"logs": []
+		},
+		{
+			"name": "CookieYes",
+			"slugs": [
+				"cookie-law-info",
+				"webtoffee-gdpr-cookie-consent",
+				"cookie-law-info-pro"
+			],
+			"options": [
+				"cookielawinfo",
+				"cookie_law_info"
+			],
+			"tables": [
+				"cky_banners",
+				"cky_cookies",
+				"cky_cookie_categories"
+			],
+			"cron": [],
+			"logs": []
+		},
+		{
+			"name": "Slider Revolution",
+			"slugs": [
+				"revslider"
+			],
+			"options": [
+				"revslider-",
+				"revslider_"
+			],
+			"tables": [
+				"revslider_"
+			],
+			"cron": [
+				"revslider_"
+			],
+			"logs": []
+		},
+		{
+			"name": "Smart Slider 3",
+			"slugs": [
+				"smart-slider-3",
+				"nextend-smart-slider3-pro",
+				"nextend-facebook-connect",
+				"nextend-social-login-pro"
+			],
+			"options": [
+				"smartslider",
+				"nextend_"
+			],
+			"tables": [
+				"nextend2_"
+			],
+			"cron": [],
+			"logs": []
+		},
+		{
+			"name": "MetaSlider",
+			"slugs": [
+				"ml-slider"
+			],
+			"options": [
+				"metaslider_"
+			],
+			"tables": [],
+			"cron": [],
+			"logs": []
+		},
+		{
+			"name": "Advanced Custom Fields",
+			"slugs": [
+				"advanced-custom-fields",
+				"advanced-custom-fields-pro",
+				"secure-custom-fields"
+			],
+			"options": [
+				"acf_version",
+				"acf_pro_license",
+				"acf_escaped_html_log",
+				"acf_first_activated"
+			],
+			"tables": [],
+			"cron": [
+				"acf_update_site_health_data"
+			],
+			"logs": []
+		}
+	]
+}

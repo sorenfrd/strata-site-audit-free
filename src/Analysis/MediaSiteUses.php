@@ -383,7 +383,9 @@ final class MediaSiteUses {
 	}
 
 	/**
-	 * Attachments ACF fields on options pages hold (options_<name>, with _options_<name> naming the field).
+	 * Attachments ACF fields on options pages hold: the option <post id>_<name>, with _<post id>_<name> naming
+	 * the field. The post id is `options` unless the page was registered with one of its own, so the pair is
+	 * known by the field key the second option holds, not by its prefix.
 	 *
 	 * @return array<int, array{att:int, key:string}>
 	 */
@@ -395,13 +397,13 @@ final class MediaSiteUses {
 		}
 		$in = implode( ',', array_fill( 0, count( $keys ), '%s' ) );
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- one placeholder per key.
-		$rows = (array) $wpdb->get_results( $wpdb->prepare( "SELECT v.option_name, v.option_value FROM {$wpdb->options} r INNER JOIN {$wpdb->options} v ON r.option_name = CONCAT('_', v.option_name) WHERE v.option_name LIKE %s AND r.option_value IN ($in)", ...array_merge( array( $wpdb->esc_like( 'options_' ) . '%' ), $keys ) ), ARRAY_A );
+		$rows = (array) $wpdb->get_results( $wpdb->prepare( "SELECT v.option_name, v.option_value FROM {$wpdb->options} r INNER JOIN {$wpdb->options} v ON r.option_name = CONCAT('_', v.option_name) WHERE r.option_value IN ($in)", ...$keys ), ARRAY_A );
 		$out  = array();
 		foreach ( $rows as $r ) {
 			foreach ( self::ids_in( $r['option_value'] ) as $att ) {
 				$out[] = array(
 					'att' => $att,
-					'key' => substr( (string) $r['option_name'], strlen( 'options_' ) ),
+					'key' => 0 === strpos( (string) $r['option_name'], 'options_' ) ? substr( (string) $r['option_name'], strlen( 'options_' ) ) : (string) $r['option_name'],
 				);
 			}
 		}

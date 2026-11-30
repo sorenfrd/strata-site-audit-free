@@ -935,8 +935,13 @@ final class LiveMediaUse {
 		}
 		// Gallery blocks and shortcodes list ids in one attribute.
 		$needles = array_values( array_unique( array_merge( $needles, $files['stems'], array( '"ids":[', '[gallery' ) ) ) );
-		$list    = implode( '|', $ids );
-		$in      = ( '' === $narrow ? '' : " AND p.ID IN ($narrow)" ) . $scope;
+		// An ACF block holds an id under a field's own name, so no needle above finds it: where the site has
+		// ACF fields that hold files, every post with an ACF block is read.
+		if ( array() !== MediaSiteUses::acf_keys() ) {
+			$needles[] = 'wp:acf/';
+		}
+		$list = implode( '|', $ids );
+		$in   = ( '' === $narrow ? '' : " AND p.ID IN ($narrow)" ) . $scope;
 		// Elementor data is searched for two things, told apart in the answer: an image control's id (`el`), and
 		// a file name as an address holds it (`es`), which is how data that does not decode names a file (see
 		// MediaScanner::broken_elementor_refs()). The name is looked for with the slash before it and the dot or

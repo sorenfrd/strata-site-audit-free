@@ -180,6 +180,12 @@
 .strata input[type="checkbox"]:focus, .strata input[type="radio"]:focus { box-shadow: none; outline: none; }
 .strata input[type="checkbox"]:focus-visible, .strata input[type="radio"]:focus-visible { box-shadow: var(--s-ring); outline: none; }
 .strata input[type="checkbox"]:disabled { background: var(--s-surface-2); border-color: var(--s-line); }
+/* A ticked box that cannot change now (a bulk run locks the selection) still shows that it is ticked, in grey. */
+.strata input[type="checkbox"]:disabled:checked, .strata input[type="checkbox"]:disabled:indeterminate { background: var(--s-disabled); border-color: var(--s-disabled); }
+.strata input[type="radio"]:checked { border-color: var(--s-accent); }
+.strata input[type="radio"]:checked::before { background-color: var(--s-accent); }
+/* The dot keeps its size at every width: WordPress's phone rules size it for their larger radio, and in this 16px one it had no room. */
+.strata input[type="radio"]:checked::before { width: 8px; height: 8px; margin: auto; }
 
 /* Header: brand, scan status, Report, Scan again. */
 .strata-header { display: flex; align-items: center; gap: 24px; min-height: 72px; padding: 16px 0 12px; }
@@ -289,6 +295,8 @@
 .strata-health-value b { font-size: 44px; font-weight: 600; line-height: 1; letter-spacing: -0.04em; }
 .strata-health-value .strata-score-grade { font-size: 13px; }
 .strata .strata-health-sentence { margin: 4px 0 0; font-size: 14px; line-height: 1.5; color: var(--s-text); max-width: 36ch; }
+/* How the number stands against the scan before: meta text, one color whichever way it went. */
+.strata .strata-health-change { margin: 0; font-size: 12px; line-height: 1.5; color: var(--s-faint); max-width: 36ch; }
 .strata-scores { display: grid; align-content: stretch; }
 .strata .strata-score { display: grid; grid-template-columns: 112px 36px minmax(80px, 160px) 128px minmax(0, 1fr) 16px; gap: 16px; align-items: center; min-height: 52px; padding: 8px 20px 8px 24px; border-top: 1px solid var(--s-line-soft); text-decoration: none; color: var(--s-text); }
 .strata-score:first-child { border-top: 0; }
@@ -416,7 +424,11 @@ button.strata-row-title:focus-visible, .strata-cell-btn:focus-visible { outline:
 .strata-filters { display: flex; gap: 8px; align-items: center; padding: 12px 16px; border-bottom: 1px solid var(--s-line-soft); flex-wrap: wrap; background: var(--s-surface); }
 .strata-filters .strata-spacer { flex: 1; }
 .strata-filters > label:not(.screen-reader-text) { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; }
+/* The Issues Type select keeps one width whatever its options say, so the bar does not move when the types load. */
+.strata-filters > label > select.strata-type-select { width: 200px; }
 .strata-filter-label { color: var(--s-muted); font-size: 12px; font-weight: 500; }
+/* Said under the filter bar's controls when the Type list could not load; the select still works. */
+.strata-filters > .strata-types-error { order: 99; flex: 1 1 100%; margin: 0; color: var(--s-muted); font-size: 12px; display: flex; align-items: center; gap: 4px; }
 /* Segmented control: a quiet track, the chosen option lifted. */
 .strata-seg { display: inline-flex; gap: 2px; padding: 2px; border: 1px solid var(--s-line-soft); border-radius: var(--s-r-track); background: var(--s-surface-3); flex-wrap: wrap; }
 .strata-seg button { appearance: none; border: 0; border-radius: var(--s-r-control); background: transparent; height: 28px; padding: 0 12px; font: inherit; font-size: 13px; font-weight: 500; color: var(--s-muted); cursor: pointer; display: inline-flex; gap: 6px; align-items: center; }
@@ -445,6 +457,11 @@ button.strata-row-title:focus-visible, .strata-cell-btn:focus-visible { outline:
 .strata .strata-input:focus { border-color: var(--s-accent); box-shadow: 0 0 0 3px var(--s-accent-soft), 0 0 0 1px var(--s-accent); outline: none; }
 .strata .strata-input[disabled], .strata .strata-input[disabled]:hover { background-color: var(--s-surface-2); border-color: var(--s-line-strong); color: var(--s-disabled); cursor: not-allowed; box-shadow: none; opacity: 1; }
 .strata-search { width: 240px; }
+/* The findings bar (the severity tabs, then its controls at the right) lines up the rows its controls wrap to at the
+   right edge too. Other bars with a spacer keep what comes before it at the left when it wraps. */
+.strata-findings-filters { justify-content: flex-end; }
+/* In the other bars with a spacer, a search box that wraps past it to a row of its own still ends at the right edge. */
+.strata-filters:not(.strata-findings-filters) .strata-spacer ~ .strata-search { margin-left: auto; }
 .strata input[type="search"].strata-input { padding-left: 32px; background: var(--s-surface) url("data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2016%2016%27%20fill%3D%27none%27%20stroke%3D%27%235b636b%27%20stroke-width%3D%271.5%27%3E%3Ccircle%20cx%3D%277%27%20cy%3D%277%27%20r%3D%274.75%27%2F%3E%3Cpath%20d%3D%27M10.5%2010.5L14%2014%27%20stroke-linecap%3D%27round%27%2F%3E%3C%2Fsvg%3E") 10px 50% / 14px 14px no-repeat; }
 
 /* Tabs inside screens: the quiet row of the sub-nav, ARIA tabs underneath. */
@@ -568,6 +585,11 @@ tr[aria-expanded="true"] .strata-disclose .strata-icon, .strata-disclose[aria-ex
 .strata-pro-list + .strata-pro-note { margin: 0; padding: 12px 24px 16px; border-top: 1px solid var(--s-line-soft); }
 .strata-pro-link { color: var(--s-accent); font-weight: 600; text-decoration: none; }
 .strata-pro-link:hover, .strata-pro-link:focus-visible { text-decoration: underline; }
+/* Settings, free edition: where a license key goes. A quiet block at the foot of the "In Strata Pro" panel. */
+.strata-pro-key { padding: 12px 24px 16px; border-top: 1px solid var(--s-line-soft); }
+.strata .strata-pro-key h3 { margin: 0 0 4px; font-size: 13px; font-weight: 600; line-height: 1.5; color: var(--s-text); }
+.strata .strata-pro-key h3:focus { outline: none; }
+.strata-pro-key p { margin: 0; max-width: 72ch; font-size: 13px; line-height: 1.5; color: var(--s-faint); }
 
 /* Drawer: attached to the right edge (so it has no radius), a fixed head and a sticky footer. */
 .strata-drawer-backdrop { position: fixed; inset: 32px 0 0 0; background: var(--s-scrim); z-index: 9990; }
@@ -726,6 +748,7 @@ tr[aria-expanded="true"] .strata-disclose .strata-icon, .strata-disclose[aria-ex
 .strata-toast button:focus-visible { outline-color: var(--s-on-dark); outline-offset: 0; }
 .strata-toast-close { appearance: none; flex: none; display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; margin-left: auto; padding: 0; border: 0; border-radius: var(--s-r-control); background: transparent; color: var(--s-gray-300); cursor: pointer; }
 .strata-toast > button:not(.strata-toast-close) + .strata-toast-close { margin-left: 0; }
+.strata-toast > button:not(.strata-toast-close) + button:not(.strata-toast-close) { margin-inline-start: -8px; }
 .strata-toast-close:hover { background: var(--s-press); color: var(--s-on-dark); }
 .strata-toast-body { display: grid; gap: 6px; min-width: 0; padding-top: 1px; }
 .strata-toast-details { margin: 0; padding: 0 0 0 16px; font-size: 12px; list-style: disc; overflow-wrap: anywhere; color: var(--s-gray-300); }
@@ -804,19 +827,70 @@ tr[aria-expanded="true"] .strata-disclose .strata-icon, .strata-disclose[aria-ex
 .strata-row-check input, .strata-bulkbar-all input { margin: 0; }
 .strata-bulkbar { position: sticky; top: 32px; z-index: 5; display: flex; align-items: center; gap: 16px; min-height: 52px; padding: 8px 12px 8px 16px; background: var(--s-surface); border-bottom: 1px solid var(--s-line-soft); }
 .strata-bulkbar.is-active { background: var(--s-accent-soft); border-bottom-color: var(--s-accent-line); }
+/* Free: the one line about Pro where the bar would be. It stays in place when the list scrolls. */
+.strata-bulkbar.is-note { position: static; min-height: 0; padding: 12px 16px; }
 .strata-bulkbar-all { display: inline-flex; align-items: center; gap: 12px; color: var(--s-muted); cursor: pointer; font-weight: 500; }
 .strata-bulk { display: flex; align-items: center; gap: 8px; margin-left: auto; flex-wrap: wrap; }
 .strata-bulk .strata-input { height: 28px; min-height: 28px; line-height: 26px; }
 .strata-bulk-count { font-weight: 600; margin-right: 4px; }
+.strata-bulk-note { color: var(--s-muted); font-size: 12px; }
 .strata-bulkbar:has(.strata-bulk-ask) { flex-wrap: wrap; }
 .strata-bulk.strata-bulk-ask { flex: 1 1 100%; flex-direction: column; align-items: flex-start; gap: 0; margin-left: 0; }
 .strata-bulk-ask p { margin: 0 0 8px; max-width: 72ch; color: var(--s-muted); font-size: 13px; line-height: 1.5; }
 .strata-bulk-ask .strata-step-actions { margin-top: 0; }
+.strata-bulk-ask .strata-bulk-lead { color: var(--s-text); font-size: 14px; font-weight: 500; }
+.strata-bulk-ask:focus-visible { outline-offset: 4px; border-radius: var(--s-r-mark); }
+.strata-bulk-floor { display: flex; flex-wrap: wrap; gap: 8px 20px; margin: 0 0 12px; padding: 0; border: 0; min-width: 0; }
+.strata-bulk-floor label { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; cursor: pointer; }
+.strata-bulk-floor input { margin: 0; }
+.strata-bulk-progress { color: var(--s-muted); font-size: 13px; font-variant-numeric: tabular-nums; }
 
 /* Activity: what changed in the first column, the target and result, Undo on the right. */
-.strata-activity-row { display: grid; grid-template-columns: 160px minmax(0, 1fr) auto; gap: 16px; align-items: center; min-height: 68px; padding: 14px 20px; border-top: 1px solid var(--s-line-soft); }
-.strata-activity-row:first-child { border-top: 0; }
-.strata-activity-row:hover { background: var(--s-hover); }
+/* Database: leftovers, build-up and its trash. Tables of names in code type, one quiet action per row. */
+.strata-db-table td code { background: none; padding: 0; color: var(--s-text); overflow-wrap: anywhere; }
+.strata-db-table td .strata-tag { margin-left: 8px; }
+.strata-db-table td { height: 52px; }
+.strata-db-table td.is-muted { white-space: nowrap; }
+.strata-db-table .is-num { font-variant-numeric: tabular-nums; }
+/* The hidden name of the action column is positioned: its cell holds it, so it scrolls with the table. */
+.strata-db-table th { position: relative; }
+.strata-db-note { margin: 0; padding: 12px 20px; border-top: 1px solid var(--s-line-soft); color: var(--s-faint); font-size: 13px; line-height: 1.5; max-width: none; }
+.strata-db-actions { display: inline-flex; gap: 8px; }
+.strata-db-pro { margin: -8px 0 20px; }
+.strata-db-table .strata-db-pick { padding-right: 0; }
+.strata-db-table .strata-db-pick input { margin: 0; display: block; }
+/* Pro: the bar of a bulk action sits above the lists while something is ticked, and stays in view. */
+.strata-db-bulk { position: sticky; top: 40px; z-index: 5; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; min-height: 52px; margin: 0 0 16px; padding: 8px 12px 8px 16px; background: var(--s-accent-soft); border: 1px solid var(--s-accent-line); border-radius: var(--s-r-surface); }
+.strata-db-bulk .strata-bulk-count { margin-right: auto; }
+.strata-db-bulk-ask { flex: 1 1 100%; margin: 0; color: var(--s-muted); max-width: 80ch; }
+.strata-db-schedule { display: grid; gap: 16px; padding: 16px 20px 20px; }
+.strata-db-schedule-row { display: flex; gap: 12px 24px; flex-wrap: wrap; align-items: center; }
+.strata-db-schedule fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
+.strata-db-schedule legend { padding: 0; margin: 0 0 8px; font-weight: 500; color: var(--s-text); }
+.strata-db-schedule-kinds { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px 24px; }
+.strata-db-schedule-kinds label { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; min-height: 28px; }
+.strata-db-schedule-kinds input { margin: 0; }
+.strata-db-schedule-foot { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+.strata-db-schedule-last { color: var(--s-faint); font-size: 13px; }
+.strata-db-filter-note { color: var(--s-faint); font-size: 13px; }
+.strata-db-kind { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 16px; align-items: center; padding: 14px 20px; border-top: 1px solid var(--s-line-soft); }
+.strata-db-kind:first-child { border-top: 0; }
+.strata-db-kind-name { font-weight: 500; color: var(--s-text); line-height: 22px; }
+.strata-db-kind-about { color: var(--s-muted); line-height: 20px; max-width: 72ch; }
+.strata-db-kind-facts { color: var(--s-faint); font-size: 12px; line-height: 18px; margin-top: 4px; font-variant-numeric: tabular-nums; }
+.strata-db-clean { color: var(--s-faint); font-size: 13px; white-space: nowrap; }
+@media (max-width: 600px) {
+	.strata-db-kind { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+	/* Like every wide table here, these scroll sideways inside their panel on a phone, columns kept readable. */
+	.strata-db-table { min-width: 600px; }
+}
+.strata-activity-row, .strata-batch-row { display: grid; grid-template-columns: 160px minmax(0, 1fr) auto; gap: 16px; align-items: center; min-height: 68px; padding: 14px 20px; border-top: 1px solid var(--s-line-soft); }
+.strata-activity-row:first-child, .strata-batch-row:first-child { border-top: 0; }
+.strata-activity-row:hover, .strata-batch-row:hover { background: var(--s-hover); }
+/* Bulk runs (Pro), above the Activity list: the same rows, under a section title. */
+.strata-batches { margin-bottom: 24px; }
+.strata-batch-row:last-child { border-bottom-left-radius: calc(var(--s-r-surface) - 1px); border-bottom-right-radius: calc(var(--s-r-surface) - 1px); }
+.strata-batches-error { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 0 0 24px; color: var(--s-muted); font-size: 13px; line-height: 20px; }
 .strata-activity-kind { align-self: start; font-weight: 500; line-height: 22px; color: var(--s-text); }
 .strata-activity-row.is-scan .strata-activity-kind, .strata-activity-row.is-undone .strata-activity-kind { color: var(--s-faint); font-weight: 400; }
 .strata-activity-main { min-width: 0; }
@@ -962,7 +1036,7 @@ tr[aria-expanded="true"] .strata-disclose .strata-icon, .strata-disclose[aria-ex
 
 /* Motion, only for people who have not asked for less of it. */
 @media (prefers-reduced-motion: no-preference) {
-	.strata-btn, .strata-seg button, .strata-tabs button, .strata-subnav a, .strata-nav a, .strata-chips button, .strata-chips button b, .strata-score, .strata-area, .strata-area-action, .strata-activity-row, .strata-table td, .strata-copy, .strata-menu button, .strata-toast button, .strata .strata-input, .strata-sources > summary { transition: background-color var(--s-dur-fast) ease-out, border-color var(--s-dur-fast) ease-out, color var(--s-dur-fast) ease-out, box-shadow var(--s-dur-fast) ease-out, opacity var(--s-dur-fast) ease-out; }
+	.strata-btn, .strata-seg button, .strata-tabs button, .strata-subnav a, .strata-nav a, .strata-chips button, .strata-chips button b, .strata-score, .strata-area, .strata-area-action, .strata-activity-row, .strata-batch-row, .strata-table td, .strata-copy, .strata-menu button, .strata-toast button, .strata .strata-input, .strata-sources > summary { transition: background-color var(--s-dur-fast) ease-out, border-color var(--s-dur-fast) ease-out, color var(--s-dur-fast) ease-out, box-shadow var(--s-dur-fast) ease-out, opacity var(--s-dur-fast) ease-out; }
 	.strata-nav a::after, .strata-row { transition: background-color var(--s-dur-fast) ease-out; }
 	.strata-drawer { animation: strata-slide var(--s-dur) var(--s-ease); }
 	.strata-drawer-backdrop, .strata-modal-backdrop { animation: strata-fade var(--s-dur) var(--s-ease); }
@@ -1002,7 +1076,7 @@ tr[aria-expanded="true"] .strata-disclose .strata-icon, .strata-disclose[aria-ex
 	.strata-row-action:empty { display: none; }
 	.strata-setting { grid-template-columns: minmax(0, 1fr); gap: 12px; }
 	.strata-pro-list { grid-template-columns: minmax(0, 1fr); }
-	.strata-activity-row { grid-template-columns: 128px minmax(0, 1fr) auto; }
+	.strata-activity-row, .strata-batch-row { grid-template-columns: 128px minmax(0, 1fr) auto; }
 }
 
 @media (max-width: 782px) {
@@ -1046,12 +1120,21 @@ tr[aria-expanded="true"] .strata-disclose .strata-icon, .strata-disclose[aria-ex
 	.strata-drawer-body { padding: 4px 16px 24px; }
 	.strata-drawer-foot { padding: 12px 16px; }
 	.strata-search { width: 100%; }
+	.strata-findings-filters { justify-content: flex-start; }
+	.strata-filters:not(.strata-findings-filters) .strata-spacer ~ .strata-search { margin-left: 0; }
 	.strata-filters { padding: 12px; }
 	.strata-media-bar .strata-media-search { margin-left: 0; }
 	.strata-media-grid { grid-template-columns: repeat(auto-fill, minmax(128px, 1fr)); gap: 20px 12px; padding: 12px; }
 	.strata-dupe-copy { width: calc(50% - 8px); }
 	.strata-dupe-group { padding: 16px; }
 	.strata-filters .strata-spacer { display: none; }
+	/* A select inside its label takes the rest of its row, so each filter reads as one line: name, then control. */
+	.strata-filters > label:has(> select) { flex: 1 1 auto; min-width: 0; }
+	.strata-filters > label > select.strata-input { flex: 1 1 auto; min-width: 0; max-width: none; }
+	/* One width for every filter's name, the longest ("Confidence") included, so the selects start in one line. A
+	   longer name (a translation) keeps its width and puts its select on the line under it, never under the name. */
+	.strata-filters > label:has(> select) { flex-wrap: wrap; row-gap: 4px; }
+	.strata-filters > label > .strata-filter-label { min-width: 72px; flex: none; max-width: 100%; overflow-wrap: anywhere; }
 	.strata-bulkbar { top: 46px; flex-wrap: wrap; }
 	.strata-bulk { margin-left: 0; }
 	.strata-diff-stats { grid-template-columns: minmax(0, 1fr); }
@@ -1061,6 +1144,12 @@ tr[aria-expanded="true"] .strata-disclose .strata-icon, .strata-disclose[aria-ex
 	.strata-pager { padding: 8px 12px; }
 	.strata-toasts { left: 16px; right: 16px; bottom: 16px; justify-items: stretch; }
 	.strata-toast { width: auto; min-width: 0; max-width: none; }
+	/* Two actions and Dismiss would squeeze the message: the actions go on a line of their own under it. */
+	.strata-toast.is-stacked { flex-wrap: wrap; row-gap: 4px; }
+	.strata-toast.is-stacked .strata-toast-body { flex: 1 1 calc(100% - 72px); }
+	.strata-toast.is-stacked .strata-toast-close { order: 1; }
+	.strata-toast.is-stacked .strata-toast-action { order: 2; margin-inline-start: 0; }
+	.strata-toast.is-stacked .strata-toast-action:first-of-type { margin-inline-start: 22px; }
 	/* Touch: controls grow to a comfortable target on phone widths. */
 	.strata-btn { height: 40px; }
 	.strata-btn.is-small { height: 36px; padding: 0 12px; }
@@ -1088,7 +1177,7 @@ tr[aria-expanded="true"] .strata-disclose .strata-icon, .strata-disclose[aria-ex
 	.strata-dl dd { border-top: 0; padding-top: 0; }
 	.strata-dl dt { background: none; padding-bottom: 2px; }
 	.strata-error { flex-wrap: wrap; }
-	.strata-activity-row { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "kind act" "main main"; row-gap: 4px; padding: 14px 12px 14px 16px; }
+	.strata-activity-row, .strata-batch-row { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "kind act" "main main"; row-gap: 4px; padding: 14px 12px 14px 16px; }
 	.strata-activity-kind { grid-area: kind; align-self: center; }
 	.strata-activity-main { grid-area: main; }
 	.strata-activity-actions { grid-area: act; }

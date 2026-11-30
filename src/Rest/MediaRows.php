@@ -9,6 +9,7 @@ namespace Strata\Rest;
 
 defined( 'ABSPATH' ) || exit;
 
+use Strata\Analysis\Confidence;
 use Strata\Analysis\MediaIndex;
 use Strata\Domain\Asset;
 use Strata\Fixes\Fixers\TrashMediaFixer;
@@ -64,6 +65,58 @@ final class MediaRows {
 	}
 
 	/**
+	 * Every file of the Unused filter the list lets a person pick, in the list's order, up to a limit: not in
+	 * the trash, not missing, with an open unused-media finding. Only "unused" is served; any other filter
+	 * answers nothing. While the trash is not available nothing can be picked, so `ids` is empty and `total`
+	 * still counts the files, for the admin to say why.
+	 *
+	 * @param int    $scan   Media scan.
+	 * @param string $filter Filter; only "unused" answers.
+	 * @param string $search File name or title text.
+	 * @param int    $limit  Most ids.
+	 * @return array{ids: array<int, array{id:int, finding_id:int, confidence:string, attachment_id:int}>, total:int}
+	 */
+	public function ids( int $scan, string $filter, string $search, int $limit ): array {
+		if ( 'unused' !== $filter ) {
+			return array(
+				'ids'   => array(),
+				'total' => 0,
+			);
+		}
+		// The index's own filter, then one live read of the posts table for the trash and the missing alike.
+		$entries = $this->in_library_outside_trash( $this->scan_matching( MediaIndex::for_scan( $this->assets, $scan ), $filter, $search ) );
+		$picked  = array();
+		foreach ( array_chunk( array_keys( $entries ), 1000 ) as $chunk ) {
+			$picked += $this->findings->open_ids_for_assets( $scan, $chunk, 'unused-media' );
+		}
+		// Every match is counted; only the rows returned are read further, so the cost stays with the cap.
+		$ids = array();
+		if ( TrashMediaFixer::available() ) {
+			foreach ( $entries as $id => $e ) {
+				if ( count( $ids ) >= $limit ) {
+					break;
+				}
+				if ( isset( $picked[ $id ] ) ) {
+					$ids[] = array(
+						'id'            => (int) $id,
+						'finding_id'    => $picked[ $id ],
+						'confidence'    => '',
+						'attachment_id' => (int) $e['att'],
+					);
+				}
+			}
+			$levels = $this->findings->confidence_of( array_column( $ids, 'finding_id' ) );
+			foreach ( $ids as $i => $row ) {
+				$ids[ $i ]['confidence'] = $levels[ $row['finding_id'] ] ?? Confidence::from( 'unused-media', array() );
+			}
+		}
+		return array(
+			'ids'   => $ids,
+			'total' => count( array_intersect_key( $entries, $picked ) ),
+		);
+	}
+
+	/**
 	 * How many files each filter lists, read with the same rules as the lists (live alt text, files in the
 	 * trash left out of Unused); duplicates count groups, as their list does.
 	 *
@@ -99,6 +152,25 @@ final class MediaRows {
 	 * @return array<int, array<string,mixed>> By asset id.
 	 */
 	private function matching( MediaIndex $index, string $filter, string $search ): array {
+		$out = $this->scan_matching( $index, $filter, $search );
+		if ( 'no_alt' === $filter ) {
+			$out = $this->still_without_alt( $out );
+		}
+		if ( 'unused' === $filter ) {
+			$out = $this->outside_trash( $out );
+		}
+		return $out;
+	}
+
+	/**
+	 * Entries that pass the filter and the search as the scan saw them, in label order: nothing is read live.
+	 *
+	 * @param MediaIndex $index  Index.
+	 * @param string     $filter Filter.
+	 * @param string     $search Search text.
+	 * @return array<int, array<string,mixed>> By asset id.
+	 */
+	private function scan_matching( MediaIndex $index, string $filter, string $search ): array {
 		$out = array();
 		foreach ( $index->entries() as $id => $e ) {
 			if ( '' !== $search && false === stripos( $e['label'], $search ) && false === stripos( $e['file'], $search ) ) {
@@ -117,12 +189,6 @@ final class MediaRows {
 				continue;
 			}
 			$out[ $id ] = $e;
-		}
-		if ( 'no_alt' === $filter ) {
-			$out = $this->still_without_alt( $out );
-		}
-		if ( 'unused' === $filter ) {
-			$out = $this->outside_trash( $out );
 		}
 		return $out;
 	}
@@ -148,6 +214,33 @@ final class MediaRows {
 			$entries,
 			static function ( $e ) use ( $trashed ) {
 				return ! isset( $trashed[ (int) $e['att'] ] );
+			}
+		);
+	}
+
+	/**
+	 * Drops files whose attachment is gone (a row reads `missing`) or in the trash now, in one read of each
+	 * attachment's status per thousand files.
+	 *
+	 * @param array<int, array<string,mixed>> $entries Entries by asset id.
+	 * @return array<int, array<string,mixed>>
+	 */
+	private function in_library_outside_trash( array $entries ): array {
+		global $wpdb;
+		$keep = array();
+		foreach ( array_chunk( array_map( 'intval', array_column( $entries, 'att' ) ), 1000 ) as $atts ) {
+			$in = implode( ',', array_fill( 0, count( $atts ), '%d' ) );
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare
+			foreach ( (array) $wpdb->get_results( $wpdb->prepare( "SELECT ID, post_status FROM {$wpdb->posts} WHERE post_type = 'attachment' AND ID IN ($in)", ...$atts ), ARRAY_A ) as $row ) {
+				if ( 'trash' !== $row['post_status'] ) {
+					$keep[ (int) $row['ID'] ] = true;
+				}
+			}
+		}
+		return array_filter(
+			$entries,
+			static function ( $e ) use ( $keep ) {
+				return isset( $keep[ (int) $e['att'] ] );
 			}
 		);
 	}

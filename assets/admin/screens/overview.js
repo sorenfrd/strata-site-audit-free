@@ -100,6 +100,15 @@
 		return sprintf( /* translators: %s: number of open issues. */ _n( '%s issue needs attention.', '%s issues need attention.', total, 'strata-site-audit' ), n( total ) );
 	}
 
+	// How the health number stands against the scan before, in words: up, down or the same, and when that scan
+	// finished. Words carry it; the line has one quiet color whichever way the number went.
+	function change( by, when ) {
+		const ago = S.format.relative( when );
+		if ( by > 0 ) return sprintf( /* translators: 1: number of points, 2: relative time, such as "2 days ago". */ __( 'Up %1$s since the scan before, %2$s.', 'strata-site-audit' ), S.format.number( by ), ago );
+		if ( by < 0 ) return sprintf( /* translators: 1: number of points, 2: relative time, such as "2 days ago". */ __( 'Down %1$s since the scan before, %2$s.', 'strata-site-audit' ), S.format.number( -by ), ago );
+		return sprintf( /* translators: %s: relative time, such as "2 days ago". */ __( 'The same as the scan before, %s.', 'strata-site-audit' ), ago );
+	}
+
 	// The one health number with a plain sentence, beside the five areas, each a way into its issues.
 	// An area whose last scan could not finish keeps its score and says the results are older, with when the
 	// first such scan ended (stale_since).
@@ -120,6 +129,7 @@
 					? html`<p className="strata-health-sentence">${ sprintf( /* translators: 1: number of areas with a score, 2: number of areas. */ _n( 'Based on %1$s of %2$s area', 'Based on %1$s of %2$s areas', basis.total, 'strata-site-audit' ), S.format.number( basis.scored ), S.format.number( basis.total ) ) }</p>`
 					: null }
 				<p className="strata-health-sentence">${ scored ? sentence( totals( h.areas ) ) : empty }</p>
+				${ scored && h.previous && h.previous.overall !== null && h.previous.overall !== undefined ? html`<p className="strata-health-change">${ change( h.overall - h.previous.overall, h.previous.finished_at ) }</p>` : null }
 			</div>
 			<div className="strata-scores">
 				${ AREAS.map( ( a ) => {

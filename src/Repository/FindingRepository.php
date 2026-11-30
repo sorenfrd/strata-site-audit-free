@@ -46,6 +46,9 @@ class FindingRepository extends BaseRepository {
 	/** Evidence key that holds the reason of an intentional finding. */
 	const REASON_KEY = 'intentional_reason';
 
+	/** Order of query() and ids(): severity, then reach, then id. */
+	private const ORDER = "CASE severity WHEN 'critical' THEN 4 WHEN 'warning' THEN 3 WHEN 'notice' THEN 2 ELSE 1 END DESC, reach DESC, id ASC";
+
 	/**
 	 * Adds a finding; applies a remembered ignore or intentional reason, and stamps its confidence.
 	 *
@@ -133,6 +136,83 @@ class FindingRepository extends BaseRepository {
 	 * @return array{items: Finding[], total: int}
 	 */
 	public function query( array $filters, int $page = 1, int $per_page = 50 ): array {
+		$db     = $this->db();
+		$w      = $this->where_sql( $filters );
+		$total  = (int) $db->get_var( "SELECT COUNT(*) FROM {$this->t( 'findings' )} WHERE $w" );
+		$offset = max( 0, ( $page - 1 ) * $per_page );
+		$rows   = $db->get_results( "SELECT * FROM {$this->t( 'findings' )} WHERE $w ORDER BY " . self::ORDER . ' LIMIT ' . (int) $per_page . ' OFFSET ' . (int) $offset, ARRAY_A );
+		return array(
+			'items' => array_map( array( $this, 'hydrate' ), $rows ? $rows : array() ),
+			'total' => $total,
+		);
+	}
+
+	/**
+	 * The findings query() matches, in its order, as the few fields a batch needs: id, stored fix type,
+	 * confidence and the attachment the evidence names (0 for none). At most `$limit` rows; `total` counts
+	 * every match.
+	 *
+	 * @param array<string,mixed> $filters The filters of query().
+	 * @param int                 $limit   Most rows.
+	 * @return array{ids: array<int, array{id:int, fix_type:?string, confidence:string, attachment_id:int}>, total: int}
+	 */
+	public function ids( array $filters, int $limit ): array {
+		$db    = $this->db();
+		$w     = $this->where_sql( $filters );
+		$total = (int) $db->get_var( "SELECT COUNT(*) FROM {$this->t( 'findings' )} WHERE $w" );
+		// Two reads: the sort carries the ids only, then the evidence of the rows it kept is read by primary key.
+		$order = array_map( 'intval', (array) $db->get_col( "SELECT id FROM {$this->t( 'findings' )} WHERE $w ORDER BY " . self::ORDER . ' LIMIT ' . max( 0, $limit ) ) );
+		$rows  = array();
+		foreach ( array_chunk( $order, 500 ) as $chunk ) {
+			$in = implode( ',', array_fill( 0, count( $chunk ), '%d' ) );
+			foreach ( (array) $db->get_results( $db->prepare( "SELECT id, rule, fix_type, evidence FROM {$this->t( 'findings' )} WHERE id IN ($in)", ...$chunk ), ARRAY_A ) as $row ) {
+				$rows[ (int) $row['id'] ] = $row;
+			}
+		}
+		$ids = array();
+		foreach ( $order as $id ) {
+			if ( ! isset( $rows[ $id ] ) ) {
+				continue; // Deleted between the two reads.
+			}
+			$row      = $rows[ $id ];
+			$evidence = $this->dec( $row['evidence'] );
+			$ids[]    = array(
+				'id'            => $id,
+				'fix_type'      => null === $row['fix_type'] || '' === $row['fix_type'] ? null : (string) $row['fix_type'],
+				// The level the list shows (Recommendations reads Confidence::of()), also for rows stored before the label.
+				'confidence'    => Confidence::from( (string) $row['rule'], $evidence ),
+				'attachment_id' => (int) ( $evidence['attachment_id'] ?? 0 ),
+			);
+		}
+		return array(
+			'ids'   => $ids,
+			'total' => $total,
+		);
+	}
+
+	/**
+	 * How many findings of each rule the filters of query() match, the `rule` filter left out (the Type filter
+	 * lists every kind the other filters hold). Most findings first, then by rule.
+	 *
+	 * @param array<string,mixed> $filters The filters of query().
+	 * @return array<string,int> Rule => count.
+	 */
+	public function type_counts( array $filters ): array {
+		unset( $filters['rule'] );
+		$rows = $this->db()->get_results( "SELECT rule, COUNT(*) AS n FROM {$this->t( 'findings' )} WHERE {$this->where_sql( $filters )} GROUP BY rule ORDER BY n DESC, rule ASC", ARRAY_A );
+		$out  = array();
+		foreach ( $rows ? $rows : array() as $row ) {
+			$out[ (string) $row['rule'] ] = (int) $row['n'];
+		}
+		return $out;
+	}
+
+	/**
+	 * Prepared WHERE clause for the filters of query().
+	 *
+	 * @param array<string,mixed> $filters The filters of query().
+	 */
+	private function where_sql( array $filters ): string {
 		$db    = $this->db();
 		$where = array( '1=1' );
 		if ( isset( $filters['view'] ) && $filters['view'] instanceof ScanView ) {
@@ -150,21 +230,14 @@ class FindingRepository extends BaseRepository {
 		if ( ! empty( $filters['asset_id'] ) ) {
 			$where[] = $db->prepare( 'asset_id = %d', (int) $filters['asset_id'] );
 		}
-		if ( ! empty( $filters['search'] ) ) {
+		// A search for "0" is a search too: only an empty one is no search.
+		if ( '' !== (string) ( $filters['search'] ?? '' ) ) {
 			$where[] = $db->prepare( 'title LIKE %s', '%' . $db->esc_like( (string) $filters['search'] ) . '%' );
 		}
 		if ( isset( $filters['confidence'] ) && '' !== $filters['confidence'] && array() !== $filters['confidence'] ) {
 			$where[] = $this->confidence_sql( array_map( 'strval', (array) $filters['confidence'] ) );
 		}
-		$w      = implode( ' AND ', $where );
-		$total  = (int) $db->get_var( "SELECT COUNT(*) FROM {$this->t( 'findings' )} WHERE $w" );
-		$offset = max( 0, ( $page - 1 ) * $per_page );
-		$order  = "CASE severity WHEN 'critical' THEN 4 WHEN 'warning' THEN 3 WHEN 'notice' THEN 2 ELSE 1 END DESC, reach DESC, id ASC";
-		$rows   = $db->get_results( "SELECT * FROM {$this->t( 'findings' )} WHERE $w ORDER BY $order LIMIT " . (int) $per_page . ' OFFSET ' . (int) $offset, ARRAY_A );
-		return array(
-			'items' => array_map( array( $this, 'hydrate' ), $rows ? $rows : array() ),
-			'total' => $total,
-		);
+		return implode( ' AND ', $where );
 	}
 
 	/**
@@ -218,6 +291,74 @@ class FindingRepository extends BaseRepository {
 		$in   = implode( ',', array_fill( 0, count( $rules ), '%s' ) );
 		$rows = $db->get_results( $db->prepare( "SELECT * FROM {$this->t( 'findings' )} WHERE scan_id = %d AND status = 'open' AND asset_id IN ($ids) AND rule IN ($in) ORDER BY id ASC", ...array_merge( array( $scan_id ), $asset_ids, $rules ) ), ARRAY_A );
 		return array_map( array( $this, 'hydrate' ), $rows ? $rows : array() );
+	}
+
+	/**
+	 * The open finding of a rule for each of some assets of one scan, as asset id => finding id, with nothing
+	 * else read: no evidence, no Finding built. Where an asset holds two, the newest wins, as when
+	 * open_for_assets() is read into a map by asset.
+	 *
+	 * @param int    $scan_id   Scan.
+	 * @param int[]  $asset_ids Asset ids.
+	 * @param string $rule      Rule.
+	 * @return array<int,int> Asset id => finding id.
+	 */
+	public function open_ids_for_assets( int $scan_id, array $asset_ids, string $rule ): array {
+		$asset_ids = array_values( array_unique( array_filter( array_map( 'intval', $asset_ids ) ) ) );
+		if ( array() === $asset_ids ) {
+			return array();
+		}
+		$db   = $this->db();
+		$ids  = implode( ',', array_fill( 0, count( $asset_ids ), '%d' ) );
+		$rows = $db->get_results( $db->prepare( "SELECT id, asset_id FROM {$this->t( 'findings' )} WHERE scan_id = %d AND status = 'open' AND asset_id IN ($ids) AND rule = %s ORDER BY id ASC", ...array_merge( array( $scan_id ), $asset_ids, array( $rule ) ) ), ARRAY_A );
+		$out  = array();
+		foreach ( $rows ? $rows : array() as $row ) {
+			$out[ (int) $row['asset_id'] ] = (int) $row['id'];
+		}
+		return $out;
+	}
+
+	/**
+	 * The confidence level of some findings, as the list shows it (Confidence::from(), also for rows stored
+	 * before the label), read by primary key. Ids that do not exist are left out.
+	 *
+	 * @param int[] $ids Finding ids.
+	 * @return array<int,string> Finding id => level.
+	 */
+	public function confidence_of( array $ids ): array {
+		$ids = array_values( array_unique( array_filter( array_map( 'intval', $ids ) ) ) );
+		$db  = $this->db();
+		$out = array();
+		foreach ( array_chunk( $ids, 500 ) as $chunk ) {
+			$in = implode( ',', array_fill( 0, count( $chunk ), '%d' ) );
+			foreach ( (array) $db->get_results( $db->prepare( "SELECT id, rule, evidence FROM {$this->t( 'findings' )} WHERE id IN ($in)", ...$chunk ), ARRAY_A ) as $row ) {
+				$out[ (int) $row['id'] ] = Confidence::from( (string) $row['rule'], $this->dec( $row['evidence'] ) );
+			}
+		}
+		return $out;
+	}
+
+	/**
+	 * The status and title of some findings, read by primary key in one query per 500 ids. Ids that do not exist
+	 * are left out.
+	 *
+	 * @param int[] $ids Finding ids.
+	 * @return array<int,array{status:string,title:string}> Finding id => status and title.
+	 */
+	public function statuses_of( array $ids ): array {
+		$ids = array_values( array_unique( array_filter( array_map( 'intval', $ids ) ) ) );
+		$db  = $this->db();
+		$out = array();
+		foreach ( array_chunk( $ids, 500 ) as $chunk ) {
+			$in = implode( ',', array_fill( 0, count( $chunk ), '%d' ) );
+			foreach ( (array) $db->get_results( $db->prepare( "SELECT id, status, title FROM {$this->t( 'findings' )} WHERE id IN ($in)", ...$chunk ), ARRAY_A ) as $row ) {
+				$out[ (int) $row['id'] ] = array(
+					'status' => (string) $row['status'],
+					'title'  => (string) $row['title'],
+				);
+			}
+		}
+		return $out;
 	}
 
 	/**

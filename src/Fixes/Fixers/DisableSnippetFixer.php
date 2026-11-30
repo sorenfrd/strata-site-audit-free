@@ -86,7 +86,7 @@ class DisableSnippetFixer implements OfferableFixer {
 	}
 
 	/**
-	 * Refuses a snippet the user may not change.
+	 * Refuses a snippet the user may not change, and one whose code is no longer what the scan read.
 	 *
 	 * @param Finding             $f    Finding.
 	 * @param array<string,mixed> $args Args.
@@ -94,7 +94,21 @@ class DisableSnippetFixer implements OfferableFixer {
 	public function refusal( Finding $f, array $args ): ?string {
 		$t   = $this->target( $f );
 		$why = null === $t ? null : CodeAccess::refusal( $t[0] . ':' . $t[1] );
-		return null === $why ? null : CodeAccess::change_message( $why, $t[0] . ':' . $t[1] );
+		if ( null !== $why ) {
+			return CodeAccess::change_message( $why, $t[0] . ':' . $t[1] );
+		}
+		// The finding is about the code the scan read. A snippet that reads differently now (the second
+		// definition taken out by hand, or the snippet put to another use) may be code the site needs.
+		if ( null !== $t && null !== $f->asset_id ) {
+			$asset   = $this->assets->get( $f->asset_id );
+			$scanned = null === $asset ? '' : (string) ( $asset->meta['code_hash'] ?? '' );
+			$adapter = $this->adapters[ $t[0] ] ?? null;
+			$unit    = null === $adapter ? null : $adapter->get_unit( $t[1] );
+			if ( '' !== $scanned && null !== $unit && $unit->enabled && \Strata\Analysis\CodeBlocks::hash( (string) $unit->code ) !== $scanned ) {
+				return __( 'This snippet changed after the scan, so Strata left it on. Run a new scan to see what it holds now.', 'strata-site-audit' );
+			}
+		}
+		return null;
 	}
 
 	/**

@@ -325,9 +325,8 @@ class CodeSnippetsAdapter implements CodeSourceAdapter, WritableCodeSource, Guar
 
 	/**
 	 * Updates one snippet row the way Code Snippets saves one: the `modified` column is set to now in UTC
-	 * (Snippet::update_modified()), then the plugin's caches are cleared. Its `code_snippets/update_snippet`
-	 * hook is not fired: Code Snippets 3 passes its own Snippet object there, and listeners typed for it
-	 * would fail on a bare id. A table from a version without the `modified` column is updated without it.
+	 * (Snippet::update_modified()), then the plugin's caches are cleared and its files follow (follow()).
+	 * A table from a version without the `modified` column is updated without it.
 	 *
 	 * @param string              $table Table.
 	 * @param int                 $id    Snippet id.
@@ -340,7 +339,78 @@ class CodeSnippetsAdapter implements CodeSourceAdapter, WritableCodeSource, Guar
 		}
 		$result = $wpdb->update( $table, $data, array( 'id' => $id ) );
 		self::clear_cache( $table );
+		// Only for a row that was there to change.
+		if ( false !== $result && $result > 0 ) {
+			$this->follow( $table, $id, $data );
+		}
 		return false !== $result;
+	}
+
+	/**
+	 * Has the files Code Snippets 4 can run snippets from follow a change to the table. With "file-based
+	 * execution" on (its flag file exists), the plugin runs what it wrote under wp-content/code-snippets and
+	 * rewrites that from its own hooks, so a switch in the table alone leaves the snippet running.
+	 *
+	 * With the plugin loaded, its hooks are fired as it fires them, with its own Snippet object: listeners are
+	 * typed for that object, so the hooks are never fired with a bare id (and not at all on a version that has
+	 * no such object to give). With the plugin not loaded nothing can rewrite the files, so the flag is taken
+	 * away: the plugin then reads its table, which holds what is true, and writes the files again the next
+	 * time its settings are saved.
+	 *
+	 * @param string              $table Table.
+	 * @param int                 $id    Snippet id.
+	 * @param array<string,mixed> $data  Columns that were set.
+	 */
+	private function follow( string $table, int $id, array $data ): void {
+		global $wpdb;
+		$network = $table === $wpdb->base_prefix . 'ms_snippets' && $table !== $wpdb->prefix . 'snippets';
+		try {
+			$snippet = $this->plugin_snippet( $id, $network );
+		} catch ( \Throwable $e ) {
+			$snippet = null;
+		}
+		if ( null === $snippet ) {
+			$flag = $this->files_flag();
+			if ( '' !== $flag && ! function_exists( '\\Code_Snippets\\get_snippet' ) && is_file( $flag ) ) {
+				wp_delete_file( $flag );
+			}
+			return;
+		}
+		try {
+			if ( array_key_exists( 'active', $data ) ) {
+				if ( $data['active'] ) {
+					do_action( 'code_snippets/activate_snippet', $snippet ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound, WordPress.NamingConventions.ValidHookName.UseUnderscores -- the hook of Code Snippets.
+				} else {
+					do_action( 'code_snippets/deactivate_snippet', $id, $network ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound, WordPress.NamingConventions.ValidHookName.UseUnderscores -- the hook of Code Snippets.
+				}
+			} else {
+				do_action( 'code_snippets/update_snippet', $snippet, $table ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound, WordPress.NamingConventions.ValidHookName.UseUnderscores -- the hook of Code Snippets.
+			}
+		} catch ( \Throwable $e ) {
+			// A listener of another plugin failed: the table is changed, which is what Strata answers for.
+			return;
+		}
+	}
+
+	/**
+	 * The snippet as Code Snippets itself reads it now, or null when the plugin is not loaded.
+	 *
+	 * @param int  $id      Snippet id.
+	 * @param bool $network Whether it is in the network table.
+	 */
+	protected function plugin_snippet( int $id, bool $network ): ?object {
+		if ( ! function_exists( '\\Code_Snippets\\get_snippet' ) ) {
+			return null;
+		}
+		$snippet = \Code_Snippets\get_snippet( $id, $network );
+		return is_object( $snippet ) ? $snippet : null;
+	}
+
+	/**
+	 * The file whose presence switches Code Snippets' file-based execution on.
+	 */
+	protected function files_flag(): string {
+		return defined( 'WP_CONTENT_DIR' ) ? WP_CONTENT_DIR . '/code-snippets/flat-files-enabled.flag' : '';
 	}
 
 	/**

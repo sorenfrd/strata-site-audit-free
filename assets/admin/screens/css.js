@@ -56,13 +56,14 @@
 	const ISSUE_RULES = 'invalid-css,important-heavy,duplicate-rule,overridden-declaration,scan-error';
 
 	function Unused() {
-		const { FindingsTable, Tag } = S.components;
+		const { FindingsTable } = S.components;
 		const latest = S.useScan().latest;
 		const sources = ( latest && latest.progress && latest.progress.sources ) || {};
 		if ( ! S.boot.isPro ) {
 			return html`<div className="strata-panel strata-pad"><${ S.components.ProNote }>${ __( 'Strata Pro lists selectors that match nothing on a sample of your pages.', 'strata-site-audit' ) }<//></div>`;
 		}
 		return html`<${ FindingsTable }
+			name="css-unused"
 			query=${ { scanner: 'css-analysis', rule: 'dead-selector' } }
 			filters=${ false }
 			emptyTitle=${ sources.samples === 'none' ? __( 'Unused selectors not checked', 'strata-site-audit' ) : __( 'No unused selectors found', 'strata-site-audit' ) }
@@ -86,7 +87,7 @@
 			<${ StaleNote } scanner="css-analysis" />
 			<div className="strata-section">
 				<h2 className="strata-section-title">${ __( 'CSS issues', 'strata-site-audit' ) }</h2>
-				<${ FindingsTable } query=${ { scanner: 'css-analysis', rule: ISSUE_RULES } } />
+				<${ FindingsTable } name="css-issues" query=${ { scanner: 'css-analysis', rule: ISSUE_RULES } } />
 			</div>
 			<div className="strata-section">
 				<h2 className="strata-section-title">${ __( 'Likely unused', 'strata-site-audit' ) } <small>${ __( 'Selectors that matched no element on any sampled page. Check before removing them.', 'strata-site-audit' ) }</small></h2>

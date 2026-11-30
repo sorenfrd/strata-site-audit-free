@@ -125,7 +125,7 @@ final class FixesController extends BaseController {
 				'batch_id'   => $a['batch_id'],
 				'batch_open' => null === $a['batch_id'] ? 0 : ( $open[ $a['batch_id'] ] ?? 0 ),
 				'can_undo'   => FixService::undoable( (string) $a['fix_type'] ),
-				'user'       => $user ? $user->display_name : ( 'scan' === $a['fix_type'] ? __( 'Automatic', 'strata-site-audit' ) : '' ),
+				'user'       => $user ? $user->display_name : ( 'scan' === $a['fix_type'] || ( \Strata\Database\Bin::TYPE === $a['fix_type'] && 0 === (int) $a['user_id'] ) ? __( 'Automatic', 'strata-site-audit' ) : '' ),
 				'event'      => 'scan' === $a['fix_type'] ? (string) ( $a['snapshot']['event'] ?? '' ) : null,
 				'scan_id'    => 'scan' === $a['fix_type'] ? (int) ( $a['snapshot']['scan_id'] ?? 0 ) : null,
 			);

@@ -16,7 +16,7 @@ final class Installer {
 	/** Transients stored under a generated name, removed by prefix. */
 	const TRANSIENT_PREFIXES = array( 'strata_sugg_', 'strata_deprecated_', 'strata_media_index2_', 'strata_media_summary2_' );
 
-	const OPTIONS = array( 'strata_settings', 'strata_db_version', 'strata_ignored_findings', 'strata_intentional_findings', 'strata_wrong_findings', 'strata_has_redirects', 'strata_inflight', 'strata_alert_status', 'strata_schedule_status', 'strata_prune_due', 'strata_scan_open', 'strata_scan_start', 'strata_upgrading', 'strata_404_pruned_at', 'strata_crawl_pace', 'strata_image_queue', 'strata_image_queue_lock', 'strata_library_keys' );
+	const OPTIONS = array( 'strata_pro_history_to', 'strata_db_cleanup', 'strata_db_cleanup_status', 'strata_settings', 'strata_db_version', 'strata_ignored_findings', 'strata_intentional_findings', 'strata_wrong_findings', 'strata_has_redirects', 'strata_inflight', 'strata_alert_status', 'strata_schedule_status', 'strata_prune_due', 'strata_scan_open', 'strata_scan_start', 'strata_upgrading', 'strata_404_pruned_at', 'strata_crawl_pace', 'strata_image_queue', 'strata_image_queue_lock', 'strata_library_keys' );
 
 	/** Options and the transient kept once for the whole network (plain options and a plain transient on a single site). */
 	const NETWORK_OPTIONS   = array( 'strata_sites', 'strata_sites_missing' );
@@ -87,8 +87,56 @@ final class Installer {
 				self::install();
 			}
 		} finally {
-			delete_option( self::LOCK );
+			self::release_lock();
 		}
+	}
+
+	/**
+	 * What this request wrote into the lock: when it took it, then a number of its own, so that it releases
+	 * only its own lock.
+	 *
+	 * @var string
+	 */
+	private static $lock = '';
+
+	/**
+	 * Gives the lock back, unless another request took it over meanwhile (this one ran past LOCK_TTL).
+	 */
+	private static function release_lock(): void {
+		global $wpdb;
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery
+		$wpdb->delete(
+			$wpdb->options,
+			array(
+				'option_name'  => self::LOCK,
+				'option_value' => self::$lock,
+			)
+		);
+		self::forget_lock();
+	}
+
+	/**
+	 * Has the next read of the lock come from the database.
+	 */
+	private static function forget_lock(): void {
+		wp_cache_delete( self::LOCK, 'options' );
+		wp_cache_delete( 'notoptions', 'options' );
+		wp_cache_delete( 'alloptions', 'options' );
+	}
+
+	/**
+	 * Writes the lock only where there is none: one statement the database decides, so of two requests that
+	 * both found no lock one writes it. (add_option() looks first and then writes with an upsert, which lets
+	 * the second of two such requests change the first one's lock and count that as its own.)
+	 *
+	 * @param string $value What to write.
+	 */
+	private static function write_lock( string $value ): bool {
+		global $wpdb;
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery
+		$written = $wpdb->query( $wpdb->prepare( "INSERT IGNORE INTO {$wpdb->options} (option_name, option_value, autoload) VALUES (%s, %s, 'no')", self::LOCK, $value ) );
+		self::forget_lock();
+		return 1 === $written;
 	}
 
 	/**
@@ -97,17 +145,16 @@ final class Installer {
 	 */
 	private static function take_lock(): bool {
 		global $wpdb;
-		$now = time();
-		if ( add_option( self::LOCK, (string) $now, '', false ) ) {
+		$now        = time();
+		self::$lock = $now . '.' . wp_rand( 100000, 999999 );
+		if ( self::write_lock( self::$lock ) ) {
 			return true;
 		}
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery
 		$held = $wpdb->get_var( $wpdb->prepare( "SELECT option_value FROM {$wpdb->options} WHERE option_name = %s", self::LOCK ) );
 		if ( null === $held ) {
 			// Released between the two calls.
-			wp_cache_delete( self::LOCK, 'options' );
-			wp_cache_delete( 'notoptions', 'options' );
-			return add_option( self::LOCK, (string) $now, '', false );
+			return self::write_lock( self::$lock );
 		}
 		if ( $now - (int) $held < self::LOCK_TTL ) {
 			return false;
@@ -115,13 +162,13 @@ final class Installer {
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery
 		$won = $wpdb->update(
 			$wpdb->options,
-			array( 'option_value' => (string) $now ),
+			array( 'option_value' => self::$lock ),
 			array(
 				'option_name'  => self::LOCK,
 				'option_value' => $held,
 			)
 		);
-		wp_cache_delete( self::LOCK, 'options' );
+		self::forget_lock();
 		return 1 === $won;
 	}
 
@@ -273,6 +320,8 @@ final class Installer {
 	 */
 	private static function uninstall_site(): void {
 		global $wpdb;
+		// The tables the database trash holds go with the trash that could have put them back.
+		\Strata\Database\Bin::drop_renamed();
 		foreach ( Schema::TABLES as $short ) {
 			$wpdb->query( $wpdb->prepare( 'DROP TABLE IF EXISTS %i', Schema::table( $short ) ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.SchemaChange,WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
 		}
@@ -293,6 +342,7 @@ final class Installer {
 		// The deprecated-functions transient is keyed by WordPress version; an external object cache holds it outside wp_options.
 		delete_transient( 'strata_deprecated_' . md5( (string) get_bloginfo( 'version' ) ) );
 		delete_post_meta_by_key( '_strata_duplicate_of' );
+		delete_post_meta_by_key( \Strata\Adapters\Code\WPCodeAdapter::HELD ); // What WPCode listed for a snippet switched off while WPCode was off.
 		delete_post_meta_by_key( \Strata\Fixes\Fixers\SetAltTextFixer::LEFT ); // The pages left mark of half done alt text.
 		wp_cache_delete( 'alloptions', 'options' );
 		if ( function_exists( 'as_unschedule_all_actions' ) ) {
@@ -300,6 +350,7 @@ final class Installer {
 		}
 		wp_clear_scheduled_hook( 'strata_prune' );
 		wp_clear_scheduled_hook( 'strata_watchdog' );
+		wp_clear_scheduled_hook( 'strata_db_cleanup' );
 	}
 
 	/**

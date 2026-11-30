@@ -23,6 +23,27 @@
 		return out;
 	}
 
+	// What a request says when the session is gone: the nonce was refreshed and the server refused it again.
+	const SESSION_ENDED = __( 'Your session ended. Reload the page and log in again.', 'strata-site-audit' );
+
+	// apiFetch answers a refused nonce by refreshing it and sending the same request again, with no limit: once
+	// logged out, the refreshed nonce is refused too and it would ask for ever. Each request may be sent twice (the
+	// first time and once with a refreshed nonce); a third try is refused here, before it leaves. apiFetch sends its
+	// retry with the same options object, which this middleware, the outermost (registered last), sees first.
+	const tries = new WeakMap();
+	let capped = false;
+	function capRetries() {
+		const f = window.wp.apiFetch;
+		if ( capped || ! f || typeof f.use !== 'function' ) return;
+		capped = true;
+		f.use( ( options, next ) => {
+			const n = ( tries.get( options ) || 0 ) + 1;
+			tries.set( options, n );
+			if ( n > 2 ) return Promise.reject( { code: 'strata_session_ended', message: SESSION_ENDED } );
+			return next( options );
+		} );
+	}
+
 	// apiFetch refreshes an expired nonce only for parsed requests. Raw (parse: false) requests get the
 	// same treatment here: one refresh through apiFetch's own nonce endpoint, then one retry.
 	let refreshingNonce = null;
@@ -42,6 +63,7 @@
 		return refreshingNonce;
 	}
 	function rawFetch( options, retried ) {
+		capRetries();
 		return window.wp.apiFetch( { ...options, parse: false } ).catch( ( err ) => {
 			if ( retried || ! err || err.status !== 403 || typeof err.clone !== 'function' ) throw err;
 			return err.clone().json().then(
@@ -67,6 +89,7 @@
 
 	const api = {
 		get( path, params ) {
+			capRetries();
 			return window.wp.apiFetch( { path: window.wp.url.addQueryArgs( withNs( path ), query( params ) ) } );
 		},
 		getPaged( path, params ) {
@@ -80,6 +103,8 @@
 				)
 				.catch( responseError );
 		},
+		// What a failed request whose session is gone says (see capRetries), for callers that word such a failure.
+		SESSION_ENDED,
 		download( path, fallbackName ) {
 			return rawFetch( { path: withNs( path ) } ).catch( responseError ).then( ( res ) =>
 				res.blob().then( ( blob ) => {
@@ -96,9 +121,11 @@
 			);
 		},
 		post( path, body ) {
+			capRetries();
 			return window.wp.apiFetch( { path: withNs( path ), method: 'POST', data: body || {} } );
 		},
 		del( path ) {
+			capRetries();
 			return window.wp.apiFetch( { path: withNs( path ), method: 'DELETE' } );
 		},
 		// Undoes one Activity entry. A long record (a queue of images) is put back a part per request: the answer

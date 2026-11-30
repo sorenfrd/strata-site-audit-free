@@ -306,6 +306,42 @@ class ActionRepository extends BaseRepository {
 	}
 
 	/**
+	 * The newest batches that still hold a change not undone, newest first (by their first action), each with its
+	 * counts: one grouped query, then one more for the fix type and person of each batch's first action.
+	 *
+	 * @param int $limit Most batches.
+	 * @return array<int,array{batch_id:string,fix_type:string,user_id:int,total:int,open:int,created_at:string}>
+	 */
+	public function open_batches( int $limit ): array {
+		$groups = $this->db()->get_results(
+			"SELECT batch_id, MIN(id) AS first_id, COUNT(*) AS total, SUM(CASE WHEN undone_at IS NULL THEN 1 ELSE 0 END) AS open_n FROM {$this->t( 'actions' )} WHERE batch_id IS NOT NULL GROUP BY batch_id HAVING SUM(CASE WHEN undone_at IS NULL THEN 1 ELSE 0 END) > 0 ORDER BY first_id DESC LIMIT " . max( 0, $limit ),
+			ARRAY_A
+		);
+		$groups = $groups ? $groups : array();
+		if ( array() === $groups ) {
+			return array();
+		}
+		$rows   = $this->db()->get_results( "SELECT id, fix_type, user_id, created_at FROM {$this->t( 'actions' )} WHERE id IN ( " . implode( ', ', array_map( 'intval', array_column( $groups, 'first_id' ) ) ) . ' )', ARRAY_A );
+		$firsts = array();
+		foreach ( $rows ? $rows : array() as $row ) {
+			$firsts[ (int) $row['id'] ] = $row;
+		}
+		$out = array();
+		foreach ( $groups as $g ) {
+			$first = $firsts[ (int) $g['first_id'] ] ?? array();
+			$out[] = array(
+				'batch_id'   => (string) $g['batch_id'],
+				'fix_type'   => (string) ( $first['fix_type'] ?? '' ),
+				'user_id'    => (int) ( $first['user_id'] ?? 0 ),
+				'total'      => (int) $g['total'],
+				'open'       => (int) $g['open_n'],
+				'created_at' => (string) ( $first['created_at'] ?? '' ),
+			);
+		}
+		return $out;
+	}
+
+	/**
 	 * Decodes a row.
 	 *
 	 * @param array<string,mixed> $row Row.

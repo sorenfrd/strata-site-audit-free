@@ -133,7 +133,12 @@ class RemoveCodeBlockFixer implements OfferableFixer {
 		if ( ! CodeBlocks::writable( $source ) || ! $adapter instanceof WritableCodeSource ) {
 			return null;
 		}
-		return array( $adapter, (string) substr( $unit_id, strlen( $source ) + 1 ) );
+		$native = (string) substr( $unit_id, strlen( $source ) + 1 );
+		// A unit whose source is not what the site prints (it is compiled from it) is left for its own editor.
+		if ( method_exists( $adapter, 'compiled' ) && $adapter->compiled( $native ) ) {
+			return null;
+		}
+		return array( $adapter, $native );
 	}
 
 	/**

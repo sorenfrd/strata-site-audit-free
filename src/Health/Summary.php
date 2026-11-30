@@ -27,7 +27,25 @@ final class Summary {
 	 * @param ScanView  $view View.
 	 * @return array{scan_id:int, finished_at:?string, site_pages:int, overall:?int, overall_basis:array{scored:int,total:int,state:string}, areas:array<string,mixed>, fix_first:array<int,array<string,mixed>>, sources:array<string,string>, counts:array<string,int>}
 	 */
-	public static function build( Container $c, ScanView $view ): array {
+	/**
+	 * The health number of a view alone, or null when no area of it has a score: what the Overview compares the
+	 * current number with for the scan before. One count of the view's open findings and nothing else of build().
+	 *
+	 * @param Container $c    Container.
+	 * @param ScanView  $view View.
+	 */
+	public static function overall( Container $c, ScanView $view ): ?int {
+		return Scoring::overall( self::areas( $c, $view )['areas'] );
+	}
+
+	/**
+	 * The area scores of a view, with what was read to make them.
+	 *
+	 * @param Container $c    Container.
+	 * @param ScanView  $view View.
+	 * @return array{scan_id:int,scan:mixed,sources:array<string,mixed>,counts:array<string,mixed>,pages:int,areas:array<string,mixed>}
+	 */
+	private static function areas( Container $c, ScanView $view ): array {
 		$scan_id = $view->newest();
 		$scans   = $c->get( 'scans' );
 		$scan    = $scans->get( $scan_id );
@@ -57,8 +75,33 @@ final class Summary {
 		foreach ( (array) $c->get( 'code_adapters' ) as $adapter ) {
 			$code[] = $adapter->id();
 		}
-		$areas = Scoring::areas( $findings->rule_counts( $view ), $pages, self::attachments(), Scoring::states( $view, $sources, $code ) );
-		$open  = $findings->query(
+		return array(
+			'scan_id' => $scan_id,
+			'scan'    => $scan,
+			'sources' => $sources,
+			'counts'  => $counts,
+			'pages'   => $pages,
+			'areas'   => Scoring::areas( $findings->rule_counts( $view ), $pages, self::attachments(), Scoring::states( $view, $sources, $code ) ),
+		);
+	}
+
+	/**
+	 * Summary of a view: scores and fix-first from the latest result per audit area.
+	 *
+	 * @param Container $c    Container.
+	 * @param ScanView  $view View.
+	 * @return array{scan_id:int, finished_at:?string, site_pages:int, overall:?int, overall_basis:array{scored:int,total:int,state:string}, areas:array<string,mixed>, fix_first:array<int,array<string,mixed>>, sources:array<string,string>, counts:array<string,int>}
+	 */
+	public static function build( Container $c, ScanView $view ): array {
+		$parts    = self::areas( $c, $view );
+		$scan_id  = $parts['scan_id'];
+		$scan     = $parts['scan'];
+		$sources  = $parts['sources'];
+		$counts   = $parts['counts'];
+		$pages    = $parts['pages'];
+		$areas    = $parts['areas'];
+		$findings = $c->get( 'findings' );
+		$open     = $findings->query(
 			array(
 				'view'     => $view,
 				'status'   => 'open',

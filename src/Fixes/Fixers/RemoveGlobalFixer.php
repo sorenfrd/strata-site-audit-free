@@ -129,7 +129,8 @@ class RemoveGlobalFixer implements Fixer {
 	}
 
 	/**
-	 * Whether any Elementor data, page or kit settings, or Additional CSS uses the variable.
+	 * Whether any Elementor data, page or kit settings, Additional CSS, theme file or running snippet uses the
+	 * variable.
 	 *
 	 * @param string $variable Variable name, or its prefix for fonts.
 	 */
@@ -147,8 +148,31 @@ class RemoveGlobalFixer implements Fixer {
 		if ( null !== $hit ) {
 			return true;
 		}
-		$suffix = substr( $variable, -1 ) === '-' ? '' : '\b';
-		return 1 === preg_match( '/' . preg_quote( $variable, '/' ) . $suffix . '/', (string) wp_get_custom_css() );
+		// A color's variable ends where its id ends; a font's is a prefix of several (font-family, font-size, ...).
+		$suffix = substr( $variable, -1 ) === '-' ? '' : '(?![A-Za-z0-9_-])';
+		$found  = '/' . preg_quote( $variable, '/' ) . $suffix . '/';
+		if ( 1 === preg_match( $found, (string) wp_get_custom_css() ) ) {
+			return true;
+		}
+		// Every other place code is kept that prints on the site: the stylesheets and files of the theme and
+		// its child, and the snippets that run. A source that cannot be read is passed over, as in a scan.
+		try {
+			$sources = \Strata\Core\Plugin::container()->get( 'code_adapters' );
+		} catch ( \Throwable $e ) {
+			return false;
+		}
+		foreach ( (array) $sources as $source ) {
+			try {
+				foreach ( $source->list_units() as $unit ) {
+					if ( $unit->enabled && false !== strpos( (string) $unit->code, $variable ) && 1 === preg_match( $found, (string) $unit->code ) ) {
+						return true;
+					}
+				}
+			} catch ( \Throwable $e ) {
+				continue;
+			}
+		}
+		return false;
 	}
 
 	/**

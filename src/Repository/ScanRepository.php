@@ -94,13 +94,18 @@ class ScanRepository extends BaseRepository {
 	 * @param int      $id   Scan id.
 	 * @param string   $to   New status.
 	 * @param string[] $from Statuses the change is allowed from.
+	 * @param string|null $error A reason to keep on the scan, in Strata's own words (a scan that failed).
 	 */
-	public function transition( int $id, string $to, array $from ): ?bool {
+	public function transition( int $id, string $to, array $from, ?string $error = null ): ?bool {
 		if ( array() === $from ) {
 			return false;
 		}
 		$set  = 'status = %s';
 		$vals = array( $to );
+		if ( null !== $error ) {
+			$set   .= ', error = %s';
+			$vals[] = $error;
+		}
 		if ( in_array( $to, self::FINAL_STATUSES, true ) ) {
 			$set   .= ', finished_at = %s';
 			$vals[] = $this->now();
@@ -537,11 +542,15 @@ class ScanRepository extends BaseRepository {
 	 * not announced as new. That is at most one more scan per area of each kept finished scan; the incomplete
 	 * scans between it and the kept one are not kept. An area that never completes again keeps that one scan.
 	 *
-	 * @param int $keep Scans to keep.
+	 * With $above, the scans up to that id are left alone and are not counted: they are the history a site made
+	 * while it had Pro, and the scans made since are pruned among themselves.
+	 *
+	 * @param int $keep  Scans to keep.
+	 * @param int $above Scans up to this id are left alone, 0 for none.
 	 */
-	public function prune( int $keep ): void {
+	public function prune( int $keep, int $above = 0 ): void {
 		$keep = max( 1, $keep );
-		$rows = (array) $this->db()->get_results( "SELECT id, status FROM {$this->t( 'scans' )} WHERE status IN ('done','failed','cancelled') ORDER BY id DESC", ARRAY_A );
+		$rows = (array) $this->db()->get_results( $this->db()->prepare( "SELECT id, status FROM {$this->t( 'scans' )} WHERE status IN ('done','failed','cancelled') AND id > %d ORDER BY id DESC", $above ), ARRAY_A );
 		$ids  = array_map( 'intval', array_column( $rows, 'id' ) );
 		$kept = array_slice( $rows, 0, $keep );
 		if ( ! in_array( 'done', array_column( $kept, 'status' ), true ) ) {

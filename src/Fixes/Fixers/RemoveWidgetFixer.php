@@ -107,16 +107,90 @@ class RemoveWidgetFixer extends PlaceRemovalFixer implements OfferableFixer {
 			),
 			ARRAY_A
 		);
+		// Pages that place a global widget of the type hold it as an element of type "global" with the
+		// template's id: no row above names the type for them. The templates themselves are among the rows
+		// above (their data names the type), so which of those are global widget templates is asked by id,
+		// and the builder data is searched again only on a site that has one.
+		$found                    = array_values( array_unique( array_map( 'intval', array_column( $rows, 'post_id' ) ) ) );
+		$this->globals[ $widget ] = array();
+		if ( array() !== $found ) {
+			$in = implode( ',', $found );
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- a live read; $in is integers only.
+			$this->globals[ $widget ] = array_map( 'intval', (array) $wpdb->get_col( "SELECT DISTINCT t.post_id FROM {$wpdb->postmeta} t INNER JOIN {$wpdb->posts} p ON p.ID = t.post_id WHERE t.meta_key = '_elementor_template_type' AND t.meta_value = 'widget' AND p.post_type = 'elementor_library' AND t.post_id IN ($in) ORDER BY t.post_id ASC LIMIT 200" ) );
+		}
+		foreach ( $this->global_templates( $f ) as $template ) {
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery -- a live search of builder data; results must not be cached.
+			$more = (array) $wpdb->get_results(
+				$wpdb->prepare(
+					"SELECT m.meta_id, m.post_id FROM {$wpdb->postmeta} m INNER JOIN {$wpdb->posts} p ON p.ID = m.post_id
+					WHERE m.meta_key = '_elementor_data' AND p.post_type <> 'revision' AND p.post_status NOT IN ('auto-draft','trash','inherit')
+					AND ( m.meta_value LIKE %s OR m.meta_value LIKE %s ) ORDER BY m.post_id ASC, m.meta_id ASC",
+					'%' . $wpdb->esc_like( '"templateID":' . $template ) . '%',
+					'%' . $wpdb->esc_like( '"templateID":"' . $template . '"' ) . '%'
+				),
+				ARRAY_A
+			);
+			$rows = array_merge( $rows, $more );
+		}
 		$out  = array();
+		$seen = array();
 		foreach ( $rows as $row ) {
-			$out[] = array(
+			if ( isset( $seen[ (int) $row['meta_id'] ] ) ) {
+				continue;
+			}
+			$seen[ (int) $row['meta_id'] ] = true;
+			$out[]                         = array(
 				'kind' => 'postmeta',
 				'id'   => (int) $row['post_id'],
 				'mid'  => (int) $row['meta_id'],
 				'key'  => '_elementor_data',
 			);
 		}
+		usort(
+			$out,
+			static function ( $a, $b ) {
+				return array( $a['id'], $a['mid'] ) <=> array( $b['id'], $b['mid'] );
+			}
+		);
 		return $out;
+	}
+
+	/**
+	 * Global widget templates by widget type, as the last search (candidates()) found them.
+	 *
+	 * @var array<string,int[]>
+	 */
+	private $globals = array();
+
+	/**
+	 * The global widget templates (Elementor Pro) whose widget is of the type. A page that places one holds an
+	 * element of type "global" with the template's id (`templateID`) where the widget would be; when the
+	 * widget leaves the template that element shows nothing, so it leaves the page as well.
+	 *
+	 * @param Finding $f Finding.
+	 * @return int[]
+	 */
+	private function global_templates( Finding $f ): array {
+		global $wpdb;
+		$widget = $this->widget( $f );
+		if ( '' === $widget ) {
+			return array();
+		}
+		if ( ! isset( $this->globals[ $widget ] ) ) {
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery -- a live search of builder data; results must not be cached.
+			$ids                      = (array) $wpdb->get_col(
+				$wpdb->prepare(
+					"SELECT DISTINCT p.ID FROM {$wpdb->posts} p
+					INNER JOIN {$wpdb->postmeta} t ON t.post_id = p.ID AND t.meta_key = '_elementor_template_type' AND t.meta_value = 'widget'
+					INNER JOIN {$wpdb->postmeta} m ON m.post_id = p.ID AND m.meta_key = '_elementor_data'
+					WHERE p.post_type = 'elementor_library' AND p.post_status NOT IN ('auto-draft','trash','inherit') AND m.meta_value LIKE %s
+					ORDER BY p.ID ASC LIMIT 200",
+					'%' . $wpdb->esc_like( self::typed( $widget ) ) . '%'
+				)
+			);
+			$this->globals[ $widget ] = array_map( 'intval', $ids );
+		}
+		return $this->globals[ $widget ];
 	}
 
 	/**
@@ -139,19 +213,31 @@ class RemoveWidgetFixer extends PlaceRemovalFixer implements OfferableFixer {
 	 */
 	protected function rest_counts( Finding $f, array $rest ): array {
 		global $wpdb;
-		$out   = array(
+		$out = array(
 			'places'    => 0,
 			'instances' => 0,
 		);
-		$typed = self::typed( $this->widget( $f ) );
+		// The type itself, and each form a placed global widget of the type names its template in.
+		$forms = array( self::typed( $this->widget( $f ) ) );
+		foreach ( $this->global_templates( $f ) as $template ) {
+			$forms[] = '"templateID":' . $template . ',';
+			$forms[] = '"templateID":' . $template . '}';
+			$forms[] = '"templateID":"' . $template . '"';
+		}
 		foreach ( array_chunk( array_map( 'intval', array_column( $rest, 'mid' ) ), 500 ) as $mids ) {
-			$in = implode( ',', $mids );
-			// phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- a live count of builder data; $in is integers only.
-			$hits = (array) $wpdb->get_col( $wpdb->prepare( "SELECT ( LENGTH( meta_value ) - LENGTH( REPLACE( meta_value, %s, '' ) ) ) / %d FROM {$wpdb->postmeta} WHERE meta_id IN ($in)", $typed, strlen( $typed ) ) );
-			foreach ( $hits as $n ) {
-				if ( (int) $n > 0 ) {
+			$in     = implode( ',', $mids );
+			$counts = array();
+			foreach ( $forms as $form ) {
+				// phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- a live count of builder data; $in is integers only.
+				$hits = (array) $wpdb->get_results( $wpdb->prepare( "SELECT meta_id, ( LENGTH( meta_value ) - LENGTH( REPLACE( meta_value, %s, '' ) ) ) / %d AS n FROM {$wpdb->postmeta} WHERE meta_id IN ($in)", $form, strlen( $form ) ), ARRAY_A );
+				foreach ( $hits as $hit ) {
+					$counts[ (int) $hit['meta_id'] ] = ( $counts[ (int) $hit['meta_id'] ] ?? 0 ) + (int) $hit['n'];
+				}
+			}
+			foreach ( $counts as $n ) {
+				if ( $n > 0 ) {
 					++$out['places'];
-					$out['instances'] += (int) $n;
+					$out['instances'] += $n;
 				}
 			}
 		}
@@ -168,14 +254,17 @@ class RemoveWidgetFixer extends PlaceRemovalFixer implements OfferableFixer {
 	 */
 	protected function without( string $raw, Finding $f, array $place ): ?array {
 		$type   = ElementorData::widget_type( $this->widget( $f ) );
+		$shared = $this->global_templates( $f );
 		$nested = array(
 			'holders' => 0,
 			'counts'  => array(),
 		);
 		$out    = ElementorData::without(
 			$raw,
-			static function ( $el ) use ( $type, &$nested ): bool {
-				if ( ! $type( $el ) ) {
+			static function ( $el ) use ( $type, $shared, &$nested ): bool {
+				// A widget of the type, or a placed global widget whose template holds one.
+				$placed = array() !== $shared && 'global' === (string) ( $el->widgetType ?? '' ) && in_array( (int) ( $el->templateID ?? 0 ), $shared, true ); // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase -- Elementor's keys.
+				if ( ! $placed && ! $type( $el ) ) {
 					return false;
 				}
 				if ( ElementorData::holds_elements( $el ) ) {

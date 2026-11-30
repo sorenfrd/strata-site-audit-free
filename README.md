@@ -2,7 +2,7 @@
 
 Static-analysis, link, redirect, and configuration auditing plugin for WordPress and Elementor ([stratasiteaudit.com](https://stratasiteaudit.com)).
 
-This repository contains the public WordPress.org **Free Edition** source code (v1.2.2, GPL-2.0-or-later).
+This repository contains the public WordPress.org **Free Edition** source code (v1.4.0, GPL-2.0-or-later).
 
 ## Architecture Highlights
 
@@ -16,3 +16,4 @@ ikic/php-parser and PHP-CSS-Parser to surface duplicate function definitions, ho
 
 - **Product & Pro Edition:** https://stratasiteaudit.com
 - **Author:** Soren Ford ([sorenford.com](https://sorenford.com) | [LinkedIn](https://linkedin.com/in/soren-w-ford))
+

@@ -7,7 +7,7 @@
 	const S = window.Strata;
 	const { html, el, screens, api } = S;
 	const { useState, useEffect, useRef } = el;
-	const ORDER = [ 'overview', 'issues', 'assets', 'links', 'code', 'activity', 'settings' ];
+	const ORDER = [ 'overview', 'issues', 'assets', 'links', 'code', 'database', 'activity', 'settings' ];
 	// Health areas counted on each tab (and on the Code sub-tabs).
 	const AREAS_FOR = {
 		issues: [ 'content', 'code', 'css', 'links', 'conflicts' ],

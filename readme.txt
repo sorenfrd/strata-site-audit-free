@@ -4,7 +4,7 @@ Tags: site audit, broken links, redirects, elementor, unused media
 Requires at least: 6.5
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.2.2
+Stable tag: 1.4.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -45,13 +45,17 @@ Every finding says what is wrong and exactly what to do about it: which copy of 
 
 Links > Redirects lists every rule from Redirection, Rank Math, Yoast SEO Premium, Safe Redirect Manager and Strata. Test all requests each rule's address on your site a few at a time, with the crawl pause in between, and says what a visitor gets: works (with the final address), broken target, loop, chain, does not redirect, or could not check when the server was busy. Export CSV saves every rule with its target, code, plugin and whether it is on.
 
+**Database leftovers**
+
+Database lists what removed plugins left behind: their options, tables and scheduled events, each with the plugin that made it and its size, for about 50 widely used plugins. It needs no scan and reads the database when you open it. You choose exactly what goes, one item at a time. Nothing is deleted when you move it: an option, a table or an event goes to Strata's own trash and comes back as it was with Put back, and a table is only renamed until you delete it for good. A table or event whose owner Strata cannot tell is marked Unknown owner and asks first, and Strata leaves it where it is when the code of an active plugin or the theme names it. The same screen shows the options WordPress loads on every page, largest first, and can stop one from loading every time. Build-up counts what every site collects (expired transients, old revisions, auto-drafts, trashed posts, spam and trashed comments, orphaned meta, finished background jobs, expired WooCommerce sessions) and cleans one kind at a time, older than the age you pick, after a question that says how much goes. Trash is aged by when it was trashed, and shop orders in the trash are left alone. A cleanup deletes for good and is written to Activity. The logs other plugins keep (activity, security, redirect and mail logs) are shown with their size and never deleted.
+
 **Built to be read quickly**
 
-The Overview shows one health score, a plain sentence about what needs attention and the five things to do next. The Issues screen lists everything in one place, filtered by area, severity or text. Assets shows the media library as a grid with a preview of each file, where it is used, and views for unused files, duplicates, oversized images and missing alt text, plus the media trash, which WordPress hides by default. The Report button in the header offers CSV, PDF report and handover report (the last two in Pro).
+The Overview shows one health score, how it moved since the scan before, a plain sentence about what needs attention and the five things to do next. The Issues screen lists everything in one place, filtered by area, severity, confidence, type of finding or text. The Type filter shows each kind of finding with its count, such as Leftover shortcodes (120). Assets shows the media library as a grid with a preview of each file, where it is used, and views for unused files, duplicates, oversized images and missing alt text, plus the media trash, which WordPress hides by default. The Report button in the header offers CSV, PDF report and handover report (the last two in Pro).
 
 **Scan one area at a time**
 
-The Overview lists every audit area (code, builder, shortcodes, media, links, CSS, conflicts) with when it last ran and what is open. The Activity screen lists every scan (started, paused, resumed, finished, cancelled, failed) next to the fixes, with how long each finished scan took. Scan one area to re-check it in minutes, tick several and scan them together, or run a full scan. Strata adds whatever an area depends on, so a conflicts scan reads the code first. The running scan shows how far each stage is.
+The Overview lists every audit area (code, builder, shortcodes, media, links, CSS, conflicts) with when it last ran and what is open. The Activity screen lists every scan (started, paused, resumed, finished, canceled, failed) next to the fixes, with how long each finished scan took. Scan one area to re-check it in minutes, tick several and scan them together, or run a full scan. Strata adds whatever an area depends on, so a conflicts scan reads the code first. The running scan shows how far each stage is.
 
 **Light on your server**
 
@@ -73,7 +77,8 @@ The free plugin finds the problems. Pro keeps watching, reports to clients, and 
 * Likely unused CSS selectors, matched against up to 50 sampled pages
 * Plugins with no use found: every active plugin that adds Elementor widgets, blocks, shortcodes, sidebar widgets or post types, reported only when none of them is used in content (including WordPress widgets placed in Elementor), sidebars, theme files or snippets and Strata could read all of them. On a multisite network, a plugin active for the whole network is not judged from one site. Cache, security, SEO, redirect, mail, backup, analytics and consent, image, page builder, commerce and multilingual plugins, Jetpack, and plugins with nothing to trace are never judged. Inactive plugins still installed are listed too. Strata never deactivates or deletes a plugin
 * Merge duplicate media: every use of a duplicate file is pointed at one kept copy and the extra copies go to the trash, all in one step with one undo
-* Bulk fixes with one "Undo batch" button, including moving several unused files to the trash and removing leftover shortcodes
+* Bulk fixes with one "Undo batch" button, across every page of a filtered list, with a Confirmed-only option, including moving unused files to the trash, merging duplicates and removing leftover shortcodes. The menu starts on Ignore and lists every fix the selection holds and how many findings each applies to. Every fix but Ignore asks first, and a long run shows its progress and can be stopped. Activity lists the latest bulk runs you can still undo, each with its own Undo batch
+* Database: move, put back or delete many leftovers at once, and clean the build-up you choose on a schedule, weekly or monthly
 * White-label PDF reports with your agency's name and logo, and CSV exports named for your agency
 * Handover report: a white-label PDF that maps the site for a new agency: WordPress, PHP and database versions, theme and child theme, active and inactive plugins with updates, Elementor templates and where Theme Builder shows them, where custom code lives, redirects per plugin and the media library, with a short health summary
 * Import redirects from a CSV file into Strata's own redirects: a preview checks every row first (unsafe targets, loops, rules that already exist in any redirect plugin), and the whole import is one Activity entry whose Undo removes exactly those rules
@@ -123,7 +128,7 @@ Strata checks links by requesting your own pages from the server. Sites behind a
 
 = Can I undo a fix? =
 
-Yes. Every change appears on the Activity screen with an Undo button. If your host stops a fix part way, Undo puts back exactly the places the fix had changed (it asks you to wait a minute while the fix may still be running), and an Undo that cannot put back every place stays available for the rest and names the places it left.
+Yes. Every change appears on the Activity screen with an Undo button. If your host stops a fix part way, Undo puts back exactly the places the fix had changed (it asks you to wait a minute while the fix may still be running), and an Undo that cannot put back every place stays available for the rest and names the places it left. With Pro, a bulk run is one batch: Activity lists the latest batches you can still undo above the list, each with Undo batch, which asks first.
 
 = Strata said a link was broken but it loads for me =
 
@@ -143,7 +148,11 @@ Scans run in the background in short steps, and the link checker waits between r
 
 = What is the difference between Free and Pro? =
 
-Free runs every scanner by hand, checks up to 500 internal pages, applies single fixes with undo (including moving one unused file to the trash), empties the media trash and exports CSV. Pro adds scheduled scans with alerts, scan history, the 404 log, external link checks, unused CSS and plugins with no use found, merging duplicate media and trashing the extra copies, bulk fixes (including bulk Remove shortcode), white-label PDF reports, the handover report and an unlimited, faster crawl.
+Free runs every scanner by hand, checks up to 500 internal pages, applies single fixes with undo (including moving one unused file to the trash), empties the media trash, lists database leftovers and cleans them one at a time, and exports CSV. Pro adds scheduled scans with alerts, scan history, the 404 log, external link checks, unused CSS and plugins with no use found, merging duplicate media and trashing the extra copies, bulk fixes across every page of a filtered list (including bulk Remove shortcode and Merge and trash), bulk database cleanup and a scheduled cleanup, white-label PDF reports, the handover report and an unlimited, faster crawl.
+
+= How do I remove every leftover shortcode at once? =
+
+On Issues, choose Leftover shortcodes in the Type filter. Click Select all that match (up to 2,000 at a time; when they fit on one page, tick Select all on this page instead), choose Remove shortcode and click Apply. Before anything changes, Strata shows how many of them it confirmed on the live site and lets you limit the run to those. Keep the tab open while it runs. You can stop it, and the message that follows offers to run the rest. The whole run is one batch in Activity, with one Undo. This is part of Strata Pro.
 
 = Can I delete a plugin Strata says has no use? =
 
@@ -169,9 +178,17 @@ Strata checks post and page content (including drafts), featured images, WooComm
 
 Yes. Each site keeps its own scans and findings. Network-wide Code Snippets are listed in every site's scan, but only a network admin can read their code or change them, and a site's own snippets follow Code Snippets' own permission setting.
 
+= Can Strata clean up my database? =
+
+Yes, and you choose what goes. Database > Leftovers lists the options, tables and scheduled events of plugins that are no longer installed. Moving one puts it in Strata's trash, where Put back restores it exactly: nothing is deleted until you say Delete for good. Strata never lists anything that belongs to WordPress, to an installed plugin or to itself, and checks again at the moment you click. Database > Build-up deletes old revisions, expired transients, spam and the like for good, one kind at a time, after it tells you how much. Take a backup before a large cleanup, as you would before any change to the database.
+
+= Why does Strata not delete activity or security logs? =
+
+Those logs are the records of the plugin that keeps them, and some sites must keep them for a set time. Strata shows how large they are and leaves them alone. The plugin that writes a log has its own setting for how long to keep it.
+
 = What happens to my data if I delete the plugin? =
 
-Deleting Strata from the Plugins screen removes its database tables, settings and scheduled jobs on every site. Changes you made with Strata's fixes stay as they are.
+Deleting Strata from the Plugins screen removes its database tables, settings and scheduled jobs on every site. Changes you made with Strata's fixes stay as they are. The Database trash is emptied with it: options and events in it are gone, and tables in it are dropped, so put back what you want to keep first.
 
 = Can undo overwrite something I changed later? =
 
@@ -191,7 +208,7 @@ No. Pro's Resize to 2560 px saves a smaller copy next to the original, named lik
 
 = Do I keep the free plugin when I buy Pro? =
 
-Pro replaces it. After checkout you download the Pro version from your Freemius account (or from the link in the plugin) and install it over the free one; your settings, scans and history stay. If a license lapses, the plugin keeps working as the free edition.
+No, you can delete it. Strata Pro is a separate download from your Freemius account and installs as its own plugin. Activating it turns the free plugin off, and you can then delete the free one. Your settings, scans and history stay. If you already have a key, the free plugin's Settings screen says where it goes. If a license lapses, the plugin keeps working as the free edition.
 
 = How many sites can I use a Pro license on? =
 
@@ -267,7 +284,8 @@ They run through WordPress's background job system, so they work with WP-Cron on
 2. Every finding says what is wrong, exactly what to do and where it lives. Safe fixes run from the same panel, with undo.
 3. Assets: the media library as a grid with previews, where each file is used, and views for unused files and duplicates.
 4. Every theme file, snippet and page builder code block, with what it hooks into and loads.
-5. Strata Pro: scheduled scans with email and Slack alerts.
+5. Database: what removed plugins left behind, with the plugin that made it and its size. What you move goes to a trash and can be put back.
+6. Strata Pro: scheduled scans with email and Slack alerts.
 
 == External services ==
 
@@ -282,6 +300,38 @@ Strata contacts outside servers only in the cases below.
 **Sites you link to (Pro).** External link checks send a HEAD or GET request to each external address linked from your content, to see whether it still works. Private and local addresses are never requested.
 
 == Changelog ==
+
+= 1.4.0 =
+* New: Issues has a Type filter that lists each kind of finding the other filters hold, with its count.
+* New (Pro): Select all that match selects every open finding the filters match, across every page (up to 2,000 at a time), on Issues, the other findings lists and Assets > Media > Unused.
+* New (Pro): the bulk menu starts on Ignore and lists every fix the selection holds, with how many findings each one applies to, and Merge and trash runs in bulk.
+* New (Pro): before a fix runs on everything that matches, Strata shows how many findings it confirmed on the live site, found in stored data or did not check, and can limit the run to Confirmed findings.
+* New (Pro): a bulk run shows its progress and can be stopped; Run the rest carries on in the same batch, so one Undo still covers it.
+* New (Pro): Activity lists the latest bulk runs that can still be undone, each with its own Undo batch.
+* New: the free plugin says where a license key goes, on Settings and on its row of the Plugins screen.
+* Changed (Pro): every bulk fix but Ignore asks before it runs, on a page selection too.
+* Changed: on a list of more than one page, the free plugin says in one line what Strata Pro's bulk fixes do.
+* Changed: the plugin's own text uses American spelling (Canceled, Canceling..., unlabeled, license).
+* Changed (Pro): a bulk run on open findings leaves alone any finding that was closed elsewhere in the meantime, and says how many.
+* Fixed (Pro): the result of a bulk fix no longer names the file of a code unit the user may not read.
+
+= 1.3.0 =
+* New: Database. A tab that lists what removed plugins left in the database (options, tables, scheduled events) with their owner and size, moves the ones you choose to a trash that puts them back as they were, shows the largest autoloaded options, and cleans build-up (revisions, expired transients, spam, orphaned meta, finished background jobs) by age after asking. Logs kept by other plugins are reported and never deleted. Strata Pro adds bulk actions and a scheduled cleanup.
+* New: the Overview says how the health score moved since the scan before.
+* New: CSV files open with their accents intact in spreadsheet programs.
+* Changed: when a Pro license ends, the scans made with Pro are kept; new scans keep the latest and the one before it.
+* Fixed: Disable snippet and Delete lines reach the files Code Snippets 4 runs from when its file-based execution is on, and a WPCode snippet changed while WPCode is switched off.
+* Fixed: Disable snippet leaves a snippet alone when its code changed after the scan.
+* Fixed: Remove reference leaves Media and Text blocks and older galleries valid in the block editor.
+* Fixed: Add alt text also reaches the Cover block and the image blocks of Spectra and Kadence.
+* Fixed: Remove from all pages also removes a placed Elementor global widget of that type.
+* Fixed: in Strata Pro, merging duplicates inside a gallery saved before WordPress 5.9 leaves the gallery valid in the block editor.
+* Fixed: a file used by an ACF block or an ACF options page counts as in use.
+* Fixed: on a network in sub-folders, the main site no longer reads the other sites as its own pages.
+* Fixed: a redirect chain from a link with a query string is matched to the right rule.
+* Fixed: an image resize that would make the file heavier changes nothing.
+* Fixed: a scan that fails says why on the Activity screen.
+* Fixed: in Strata Pro, exporting a snapshot of a site with tens of thousands of findings is about three times faster.
 
 = 1.2.2 =
 * Changed: the admin has one look for each level of navigation, quieter score bars on the Overview, a dot for how sure a finding is, audit areas that say in full what they check, and its own icons.
@@ -316,16 +366,16 @@ Strata contacts outside servers only in the cases below.
 * Fixed (Pro): a resize of many images keeps going with the tab closed; an image whose resize fails is put back; a resized image is still found by its earlier addresses.
 * Fixed (Pro): Merge duplicates on very many or very large pages keeps an Undo copy that always fits, changes only the pages it has a copy of, and carries on when you run it again.
 * Fixed (Pro): the visitor 404 log leaves out Strata's own crawl; a redirect import cannot be undone half way; on a network a site admin sees only the plugins that run on the site.
-* Fixed: a trial or licence started in the free edition counts as Pro only once the premium edition is installed.
+* Fixed: a trial or license started in the free edition counts as Pro only once the premium edition is installed.
 
 = 1.1.3 =
 * New: the Code scan reports, as Critical, a PHP version with known security holes: one older than the October 21, 2026 security releases (8.2.35, 8.3.36, 8.4.27 and 8.5.12, which fix CVE-2026-109618 and CVE-2026-109619) or one that no longer gets security fixes (8.1 and older). It says which version to ask the host for.
 
 = 1.1.2 =
-* Changed: every file of the bundled PHP and CSS parsers now refuses direct requests, as Plugin Check asks. No change in behaviour.
+* Changed: every file of the bundled PHP and CSS parsers now refuses direct requests, as Plugin Check asks. No change in behavior.
 
 = 1.1.1 =
-* Changed: the PHP and CSS parsers Strata ships now live in lib/ beside Action Scheduler, so vendor/ holds only the Freemius SDK and the autoloader. No change in behaviour.
+* Changed: the PHP and CSS parsers Strata ships now live in lib/ beside Action Scheduler, so vendor/ holds only the Freemius SDK and the autoloader. No change in behavior.
 
 = 1.1.0 =
 * Fixed: a stylesheet or script referenced with http:// keeps one finding across cache clears, instead of a new one every time its version stamp changes.
@@ -377,7 +427,7 @@ Strata contacts outside servers only in the cases below.
 * Changed: PHP source of theme files is shown only to users who may open the Theme File Editor, and a site's own Code Snippets follow that plugin's own capability on a multisite network. For such code the Code list and drawer also leave out what Strata read from it (tracking tags, libraries, hooks), the path on the server and the link to an editor the user cannot open.
 * Fixed (Pro): scheduled scans run at the chosen hour every time and weekly and monthly scans keep their day, also across an update or a time zone change; the unused CSS check samples up to five pages per template; the handover report says the number of unused files is not determined when the media scan could not read everything, instead of 0; Undo of an image resize keeps a copy that a widget still names; uninstall removes the crawl pace and image queue options; each site in the network overview reads its own settings.
 * Fixed: counts of 1,000 or more read correctly (1,234 notices), a one-click fix or an Undo cannot be sent twice by a second click, an older count no longer replaces a newer one, Test all runs one loop at a time, and the redirect import panel can take a second file.
-* New: an area whose last scan could not finish says so on its row, above its findings and on the Overview, with the date it first failed, until a scan completes it. The older results stay, and scans that fail or are cancelled no longer push the last good scan out of "Scans to keep".
+* New: an area whose last scan could not finish says so on its row, above its findings and on the Overview, with the date it first failed, until a scan completes it. The older results stay, and scans that fail or are canceled no longer push the last good scan out of "Scans to keep".
 * Changed: Add alt text that stopped part way is offered as Finish adding alt text. It needs no typing, uses the saved text, is also on the Media screen, and a new scan keeps the finding until every page has the text.
 * Fixed: before a media file is moved to the trash, merged or deleted for good, Strata also reads the theme's stylesheets as they are now, so a file a stylesheet started to use after the last scan is kept. When it cannot read them all, it keeps a file the media scan never saw and asks for a Media scan first.
 * Fixed (Pro): History and alerts no longer report earlier findings as new on the first complete scan after an incomplete one, and History says when nothing is listed as resolved for an area, and why.

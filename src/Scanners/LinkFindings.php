@@ -511,7 +511,9 @@ class LinkFindings {
 					'found_on'  => array_slice( $row['found_on'], 0, self::MAX_FOUND_ON ),
 				),
 				null,
-				$writable && ! $rule->regex ? 'collapse-chain' : null,
+				// Not for a link with a query string: where the redirects pass the query on, the address the
+				// crawl ended on carries it, and it would be written into the rule for every visitor.
+				$writable && ! $rule->regex && '' === (string) wp_parse_url( (string) $hops[0]['url'], PHP_URL_QUERY ) ? 'collapse-chain' : null,
 				$this->found_on->reach( $row['found_on'] )
 			)
 		);
@@ -707,10 +709,12 @@ class LinkFindings {
 	 * @param Redirect[] $redirects Rules.
 	 */
 	private function rule_for( string $url, array $redirects ): ?Redirect {
-		$path = self::key( (string) wp_parse_url( $url, PHP_URL_PATH ) );
+		$path  = self::key( (string) wp_parse_url( $url, PHP_URL_PATH ) );
+		$query = (string) wp_parse_url( $url, PHP_URL_QUERY );
 		foreach ( $redirects as $r ) {
-			// A switched-off rule redirects nothing, so it is never the rule behind a hop.
-			if ( $r->enabled && ! $r->regex && self::key( $r->from ) === $path ) {
+			// A switched-off rule redirects nothing, so it is never the rule behind a hop. A plain rule is for
+			// an address with its query string: `/shop/?ref=old` is another rule than `/shop/`.
+			if ( $r->enabled && ! $r->regex && self::key( $r->from ) === $path && (string) wp_parse_url( $r->from, PHP_URL_QUERY ) === $query ) {
 				return $r;
 			}
 		}

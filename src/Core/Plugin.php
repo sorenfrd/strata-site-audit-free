@@ -156,6 +156,15 @@ final class Plugin {
         $c->set( 'media_trash', static function ( Container $c ) {
             return new \Strata\Fixes\MediaTrash($c->get( 'actions' ), $c->get( 'scans' ), $c->get( 'assets' ));
         } );
+        $c->set( 'db_trash', static function () {
+            return new \Strata\Repository\DbTrashRepository();
+        } );
+        $c->set( 'database_bin', static function ( Container $c ) {
+            return new \Strata\Database\Bin($c->get( 'db_trash' ), $c->get( 'actions' ));
+        } );
+        $c->set( 'database_buildup', static function ( Container $c ) {
+            return new \Strata\Database\BuildUp($c->get( 'actions' ));
+        } );
         $c->set( 'jobs', static function () {
             return new \Strata\Engine\JobQueue();
         } );
@@ -225,7 +234,8 @@ final class Plugin {
             \Strata\Rest\SettingsController::class,
             \Strata\Rest\ExportController::class,
             \Strata\Rest\LinkPlacesController::class,
-            \Strata\Rest\TrashController::class
+            \Strata\Rest\TrashController::class,
+            \Strata\Rest\DatabaseController::class
         );
     }
 
@@ -288,6 +298,7 @@ final class Plugin {
             \Strata\Admin\Menu::register();
             \Strata\Admin\Assets::register( $c );
             \Strata\Admin\EditorJump::register();
+            \Strata\Admin\LicenseHelp::register();
         }
         add_action( 'strata_scan_deleted', array(\Strata\Analysis\MediaIndex::class, 'forget') );
         add_action( 'admin_init', static function () use($c) {

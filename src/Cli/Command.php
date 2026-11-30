@@ -146,7 +146,7 @@ class Command {
 			$this->say( 'error', sprintf( 'Scan %d has already finished.', (int) $scan['id'] ) );
 			return;
 		}
-		$this->say( 'success', sprintf( 'Scan %d cancelled.', (int) $scan['id'] ) );
+		$this->say( 'success', sprintf( 'Scan %d canceled.', (int) $scan['id'] ) );
 	}
 
 	/**
@@ -386,8 +386,9 @@ class Command {
 					return;
 				}
 				$file = $path;
+				// A file is for a spreadsheet: it starts with the byte order mark, as the download does.
 				// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents -- a CLI export, inside the uploads folder (output_path()).
-				if ( false === file_put_contents( $file, $csv ) ) {
+				if ( false === file_put_contents( $file, \Strata\Rest\BaseController::CSV_BOM . $csv ) ) {
 					$this->say( 'error', sprintf( 'Could not write %s.', $file ) );
 					return;
 				}

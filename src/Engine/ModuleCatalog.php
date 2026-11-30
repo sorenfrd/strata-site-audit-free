@@ -88,7 +88,7 @@ final class ModuleCatalog {
 			'pages'             => array(
 				'requires'    => array( 'links' ),
 				'label'       => __( 'Page checks', 'strata-site-audit' ),
-				'description' => __( 'Search engine settings, page titles and unlabelled links, buttons and fields on the crawled pages.', 'strata-site-audit' ),
+				'description' => __( 'Search engine settings, page titles and unlabeled links, buttons and fields on the crawled pages.', 'strata-site-audit' ),
 			),
 			'css-analysis'      => array(
 				'requires'    => array( 'code-inventory' ),

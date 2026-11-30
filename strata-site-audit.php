@@ -3,7 +3,7 @@
  * Plugin Name:       Strata Site Audit
  * Plugin URI:        https://stratasiteaudit.com
  * Description:       Maps every Elementor asset, theme file, CSS rule and code snippet on your site, finds broken links and redirects, flags conflicting code, and fixes what it safely can with one-click undo.
- * Version:           1.2.2
+ * Version:           1.4.0
  * Requires at least: 6.5
  * Requires PHP:      7.4
  * Author:            Soren Ford
@@ -27,7 +27,7 @@ if ( function_exists( 'strata_fs' ) ) {
 	return;
 }
 
-define( 'STRATA_VERSION', '1.2.2' );
+define( 'STRATA_VERSION', '1.4.0' );
 define( 'STRATA_FILE', __FILE__ );
 define( 'STRATA_DIR', plugin_dir_path( __FILE__ ) );
 define( 'STRATA_URL', plugin_dir_url( __FILE__ ) );

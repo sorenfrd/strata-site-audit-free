@@ -136,6 +136,27 @@ final class MediaReferences {
 				}
 			}
 		}
+		// An ACF block keeps its field values in its comment (`data`: name => value, `_name` => field key), with
+		// no image tag and no address: the image, file and gallery fields among them name attachments.
+		if ( false !== strpos( $html, 'wp:acf/' ) && isset( $GLOBALS['wpdb'] ) && preg_match_all( '/<!--\s+wp:acf\/[a-z0-9_-]+\s+(\{.*?\})\s+\/?-->/s', $html, $blocks ) ) {
+			$keys = array_flip( MediaSiteUses::acf_keys() );
+			foreach ( array() === $keys ? array() : $blocks[1] as $json ) {
+				$attrs = json_decode( $json, true );
+				$data  = is_array( $attrs ) && is_array( $attrs['data'] ?? null ) ? $attrs['data'] : array();
+				foreach ( $data as $name => $value ) {
+					$field = $data[ '_' . $name ] ?? null;
+					if ( '_' === substr( (string) $name, 0, 1 ) || ! is_string( $field ) || ! isset( $keys[ $field ] ) ) {
+						continue;
+					}
+					foreach ( MediaSiteUses::ids_in( $value ) as $id ) {
+						$out[] = array(
+							'id'  => $id,
+							'alt' => null,
+						);
+					}
+				}
+			}
+		}
 		if ( preg_match_all( '/\[gallery\b[^\]]*\bids\s*=\s*(["\'])(.*?)\1/i', $html, $galleries ) ) {
 			foreach ( $galleries[2] as $list ) {
 				foreach ( self::ids_list( $list ) as $id ) {

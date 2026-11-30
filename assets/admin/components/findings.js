@@ -111,6 +111,10 @@
 	const CONFIRM = {
 		'trash-media': {
 			note: __( 'Strata checks the site again just before it moves the file, and keeps it if anything uses it.', 'strata-site-audit' ),
+			// The same for a set of files (`S.trashCaveat( type, n )` with n over 1).
+			noteMany: ( n ) =>
+				/* translators: Said before a set of files is moved to the trash. The number of files picks the plural form and is not shown. */
+				_n( 'Strata checks the site again just before it moves each file, and keeps any file that something uses.', 'Strata checks the site again just before it moves each file, and keeps any file that something uses.', n, 'strata-site-audit' ),
 			ask: __( 'Move this file to the trash?', 'strata-site-audit' ),
 			action: __( 'Move to trash', 'strata-site-audit' ),
 			trash: true,
@@ -1080,17 +1084,45 @@
 		</div>`;
 	}
 
-	// Leading cell of a selectable row: a checkbox for open findings, an empty cell otherwise.
-	function RowCheck( { finding, checked, onSelect, disabled } ) {
+	// Leading cell of a selectable row: a checkbox for open findings, an empty cell otherwise. `outside`: the box
+	// is off because a selected set is held that this row is not in; it says so on hover and to screen readers.
+	function RowCheck( { finding, checked, onSelect, disabled, outside } ) {
 		if ( finding.status !== 'open' ) return html`<span></span>`;
+		const why = outside ? S.notInSet() : '';
+		const descId = why ? 'strata-not-in-set-' + finding.id : undefined;
 		return html`<label className="strata-row-check" onClick=${ ( e ) => e.stopPropagation() }>
-			<input type="checkbox" disabled=${ !! disabled } checked=${ !! checked } onChange=${ ( e ) => onSelect( finding, e.target.checked ) } aria-label=${ sprintf( /* translators: %s: finding title. */ __( 'Select %s', 'strata-site-audit' ), finding.title ) } />
+			<input type="checkbox" disabled=${ !! disabled } checked=${ !! checked } title=${ why || undefined } aria-describedby=${ descId } onChange=${ ( e ) => onSelect( finding, e.target.checked ) } aria-label=${ sprintf( /* translators: %s: finding title. */ __( 'Select %s', 'strata-site-audit' ), finding.title ) } />
+			${ why ? html`<span className="screen-reader-text" id=${ descId }>${ why }</span>` : null }
 		</label>`;
+	}
+
+	// Why a row's box is off while a selected set is held that it is not in.
+	S.notInSet = () => __( 'Not in the selected set', 'strata-site-audit' );
+
+	// After Ignore from a row's menu the row leaves the Open list, and the menu button that had the focus goes with it:
+	// the focus goes to the title of the row after it (else the one before), else to the screen's heading. It waits
+	// for the list to reload, and only acts while the focus is lost, for at most three seconds.
+	function focusAfterIgnore( li ) {
+		const near = li && ( li.nextElementSibling || li.previousElementSibling );
+		const next = near ? near.querySelector( '.strata-row-title' ) : null;
+		let ticks = 0;
+		const tick = () => {
+			if ( S.focusLost() ) {
+				const to = next && S.focusable( next ) ? next : document.querySelector( '.strata-main h1, .strata h1' );
+				if ( to ) {
+					if ( to !== next && ! to.hasAttribute( 'tabindex' ) ) to.setAttribute( 'tabindex', '-1' );
+					to.focus();
+					return;
+				}
+			}
+			if ( ticks++ < 30 ) setTimeout( tick, 100 );
+		};
+		setTimeout( tick, 100 );
 	}
 
 	// The one issue row every list uses: severity, title, what to do in one line, where, and on the right
 	// the one-click fix (or "How to fix", which opens the drawer) and the "..." menu.
-	function IssueRow( { finding, onOpen, onChanged, selectable, selectDisabled, selected, onSelect } ) {
+	function IssueRow( { finding, onOpen, onChanged, selectable, selectDisabled, selectOutside, selected, onSelect } ) {
 		const { SeverityTag, Button, Menu, Tag } = S.components;
 		const loc = locationOf( finding );
 		const todo = finding.recommendation && finding.recommendation.summary;
@@ -1099,6 +1131,7 @@
 		// One fix request at a time per row: a second click while the first runs would be answered "already resolved".
 		const [ busy, setBusy ] = useState( false );
 		const inflight = useRef( false );
+		const rowRef = useRef( null );
 		const once = async ( type ) => {
 			if ( inflight.current ) return;
 			inflight.current = true;
@@ -1121,7 +1154,16 @@
 		const items = [
 			{ label: __( 'View details', 'strata-site-audit' ), onClick: () => onOpen( finding ) },
 			// Busy while this row's request runs (the ignore itself or its one-click fix), as the button beside it is.
-			open ? { label: __( 'Ignore', 'strata-site-audit' ), busy, onClick: () => once( 'ignore' ) } : null,
+			open
+				? {
+						label: __( 'Ignore', 'strata-site-audit' ),
+						busy,
+						onClick: () => {
+							if ( ! inflight.current ) focusAfterIgnore( rowRef.current );
+							once( 'ignore' );
+						},
+					}
+				: null,
 			open
 				? {
 						label: __( 'Mark intentional', 'strata-site-audit' ),
@@ -1157,12 +1199,13 @@
 		}
 		// The whole row stays clickable with a mouse; the keyboard and screen readers get a real button on the title.
 		return html`<li
+			ref=${ rowRef }
 			className=${ S.cx( 'strata-row', ! open && 'is-muted', selectable && 'is-selectable', selected && 'is-selected' ) }
 			onClick=${ ( e ) => {
 				if ( e.target === e.currentTarget || e.target.closest( '.strata-row-main, .strata-row-sev' ) ) onOpen( finding );
 			} }
 		>
-			${ selectable ? html`<${ RowCheck } finding=${ finding } checked=${ selected } disabled=${ selectDisabled } onSelect=${ onSelect } />` : null }
+			${ selectable ? html`<${ RowCheck } finding=${ finding } checked=${ selected } disabled=${ selectDisabled } outside=${ selectOutside } onSelect=${ onSelect } />` : null }
 			<div className="strata-row-sev"><${ SeverityTag } severity=${ finding.severity } /></div>
 			<div className="strata-row-main">
 				<button type="button" className="strata-row-title" onClick=${ ( e ) => {
@@ -1198,8 +1241,9 @@
 
 	// Filters live inside the table unless `value` and `onFilter` are passed: then the caller owns severity,
 	// status and the search term (the Issues screen keeps them in the address), and the table reports changes.
-	// `extra` is a control the caller adds to the filter bar (the Issues screen's confidence filter).
-	function FindingsTable( { query = {}, compact, limit, emptyTitle, emptyText, emptyAction, filters = true, value, onFilter, extra } ) {
+	// `extra` is a control the caller adds to the filter bar (the Issues screen's confidence and type filters).
+	// `name` tells two full tables on one screen apart (the CSS screen has two); it stays the same across remounts.
+	function FindingsTable( { query = {}, compact, limit, emptyTitle, emptyText, emptyAction, filters = true, value, onFilter, extra, name } ) {
 		const [ uid ] = useState( () => ++tableSeq );
 		const { Segmented, Skeleton, ErrorBox, EmptyState, Pagination } = S.components;
 		const controlled = !! ( value && onFilter );
@@ -1228,11 +1272,18 @@
 			return () => clearTimeout( t );
 		}, [ search ] );
 		const requestKey = filterKey + '|' + page + '|' + perPage;
+		// What the list asks GET /findings for, page aside: the bulk slot asks the ids route with the same.
+		// The same object while its content is unchanged, so the slot can use it in effect dependencies.
+		const params = { ...query, severity: severity === 'all' ? query.severity || ( filters && ! compact ? NEEDS_ATTENTION : '' ) : severity, status, search: term };
+		const paramsRef = useRef( null );
+		const paramsJson = JSON.stringify( params );
+		if ( ! paramsRef.current || paramsRef.current.json !== paramsJson ) paramsRef.current = { json: paramsJson, value: params };
+		const listParams = paramsRef.current.value;
 		const q = S.useApi(
 			() =>
 				api
-					.getPaged( '/findings', { ...query, severity: severity === 'all' ? query.severity || ( filters && ! compact ? NEEDS_ATTENTION : '' ) : severity, status, search: term, page, per_page: perPage } )
-					.then( ( res ) => ( { ...res, key: requestKey } ) ),
+					.getPaged( '/findings', { ...listParams, page, per_page: perPage } )
+					.then( ( res ) => ( { ...res, key: requestKey, status } ) ),
 			[ requestKey ]
 		);
 		const items = ( q.data && q.data.items ) || [];
@@ -1247,29 +1298,118 @@
 		}, [ pastEnd ] );
 		// Selection exists only when a Pro component is registered for the toolbar slot.
 		const bulk = ! compact && S.hasSlot( 'findings.toolbar' );
+		// Without it, an open list of more than one page says once, where the bar would be, what Pro would do there
+		// (only open findings: the ones Pro picks). It follows the answer on screen, which stays while a new filter,
+		// page, status or search loads, so it changes only together with the list under it and never moves it on its
+		// own: the status it reads is the one the answer was asked for.
+		const proNote = ! compact && ! S.hasSlot( 'findings.toolbar' ) && !! q.data && q.data.status === 'open' && q.data.pages > 1;
 		const [ selected, setSelected ] = useState( {} );
-		useEffect( () => setSelected( {} ), [ JSON.stringify( query ), severity, status, term, page ] );
-		const select = ( f, on ) =>
+		// Everything the filters match, when the bulk slot fetched it (`onSelectWhole`): `{ whole: true, items }`,
+		// with `off` the ids unticked since. It belongs to the filters and the page it was picked on, as the
+		// page's own selection does.
+		const [ wholeSet, setWholeSet ] = useState( null );
+		// A finished scan is a new list as much as a new filter is: the list reloads (useApi) and the selection goes.
+		const scanVersion = S.useScanVersion();
+		useEffect( () => {
+			setSelected( {} );
+			setWholeSet( null );
+		}, [ JSON.stringify( query ), severity, status, term, page, scanVersion ] );
+		// While the slot says so (`onLock( true )`: a run of its bar goes), no box can change, so the rows sent are the
+		// rows shown ticked.
+		const [ locked, setLocked ] = useState( false );
+		const pickable = items.filter( ( f ) => f.status === 'open' );
+		// A held row this page shows as no longer open (fixed or ignored from its own menu) leaves the set.
+		const gone = new Set( items.filter( ( f ) => f.status !== 'open' ).map( ( f ) => f.id ) );
+		const held = wholeSet ? wholeSet.items.filter( ( f ) => ! wholeSet.off[ f.id ] && ! gone.has( f.id ) ) : [];
+		const heldIds = new Set( held.map( ( f ) => f.id ) );
+		const isPicked = ( f ) => ( wholeSet ? heldIds.has( f.id ) : !! selected[ f.id ] );
+		// Whether a row can be ticked while a whole set is held: only rows the set holds (unticked ones included).
+		const inSet = ( f ) => !! wholeSet && wholeSet.items.some( ( x ) => x.id === f.id );
+		// With a whole set held, a row unticked leaves it and stays out until ticked again; the set stays whole,
+		// so the count the slot shows is still every match but those. A row the set does not hold cannot join it.
+		const select = ( f, on ) => {
+			if ( wholeSet ) {
+				setWholeSet( ( cur ) => {
+					if ( ! cur || ! cur.items.some( ( x ) => x.id === f.id ) ) return cur;
+					const off = { ...cur.off };
+					if ( on ) delete off[ f.id ];
+					else off[ f.id ] = true;
+					return { ...cur, off };
+				} );
+				return;
+			}
 			setSelected( ( cur ) => {
 				const next = { ...cur };
 				if ( on ) next[ f.id ] = f;
 				else delete next[ f.id ];
 				return next;
 			} );
-		const pickable = items.filter( ( f ) => f.status === 'open' );
+		};
+		// The selection belongs to the filters and the page: a setter handed out under other ones (an ids request
+		// that was still on its way when the filter changed) is ignored. Taking or dropping a whole set also
+		// drops the page's own ticks.
+		const selectionKey = filterKey + '|' + page + '|' + scanVersion;
+		// Each change of key is a new generation, so a filter changed and changed back still turns a late call away.
+		const selection = useRef( { key: selectionKey, gen: 0 } );
+		if ( selection.current.key !== selectionKey ) selection.current = { key: selectionKey, gen: selection.current.gen + 1 };
+		const selectWhole = ( ( gen ) => ( list ) => {
+			if ( selection.current.gen !== gen ) return;
+			setSelected( {} );
+			setWholeSet( list ? { whole: true, items: list, off: {} } : null );
+		} )( selection.current.gen );
+		// On the Open list a row fixed or ignored from its own menu is not shown as closed, it leaves the page:
+		// a held id that was on this page and is gone after a reload of the same filters leaves the set too.
+		const shown = useRef( null );
+		useEffect( () => {
+			if ( ! current ) return;
+			const before = shown.current;
+			shown.current = { key: requestKey, ids: items.map( ( f ) => f.id ) };
+			if ( ! wholeSet || ! before || before.key !== requestKey ) return;
+			const now = new Set( shown.current.ids );
+			const left = before.ids.filter( ( id ) => ! now.has( id ) );
+			if ( ! left.length ) return;
+			setWholeSet( ( cur ) => {
+				if ( ! cur ) return cur;
+				const off = { ...cur.off };
+				left.forEach( ( id ) => ( off[ id ] = true ) );
+				return { ...cur, off };
+			} );
+		}, [ q.data, current ] );
 		// Only rows still listed and still open: a ticked row that was ignored or fixed from its own menu since
 		// is gone from the list, and must not be sent with the next bulk action.
 		const picked = pickable.filter( ( f ) => selected[ f.id ] );
-		const allPicked = pickable.length > 0 && pickable.every( ( f ) => selected[ f.id ] );
+		// The page box tells the truth about the page: checked when every pickable row of it is ticked (held, for a
+		// whole set), mixed when some are, clear when none are.
+		const onPage = pickable.filter( ( f ) => isPicked( f ) ).length;
+		const allPicked = pickable.length > 0 && onPage === pickable.length;
+		const somePicked = onPage > 0 && ! allPicked;
+		// Rows of this page a held set does not hold: their boxes are off, and the slot can say why.
+		const outside = wholeSet ? pickable.filter( ( f ) => ! inSet( f ) ).length : 0;
+		// Unticking "Select all on this page" lets go of everything, a whole set included.
 		const selectAll = ( on ) => {
 			const next = {};
 			if ( on ) pickable.forEach( ( f ) => ( next[ f.id ] = f ) );
+			setWholeSet( null );
 			setSelected( next );
 		};
 		const afterBulk = () => {
 			setSelected( {} );
+			setWholeSet( null );
 			changed( q.reload );
 		};
+
+		// What the toolbar slot gets. `selected`: what a bulk run acts on, the page's ticked rows, or while a whole
+		// set is held (`whole`) the items `onSelectWhole( items )` handed over, in their ids-route shape, minus rows
+		// unticked since and rows that left the list. Rows the set holds can be unticked and ticked again; a row it
+		// does not hold cannot be ticked meanwhile (its box is disabled, X skips it). `onSelectWhole( items | null )`
+		// works only while the filters and page are the ones it was rendered with, unchanged since. `listParams`:
+		// what GET /findings is sent, page and per_page aside, the same object while unchanged. `current`: the list
+		// shown is the one asked for and no reload is landing. `listId`: the table's `name`, given where a screen draws
+		// more than one full table (the CSS screen), else undefined; the same on every mount, so the slot can keep their
+		// state apart and find it again after the screen is left and opened again. Also `total`,
+		// `pages`, `page` and `onChanged`. `outside`: how many rows of this page a held set does not hold (their boxes
+		// are off). `onLock( bool )`: the slot says when the selection must not change (a run of
+		// its bar goes) and when it may again.
 
 		// Keys for going through a full list (not the short lists on other screens): J and K move between
 		// issues, X ticks the one in focus where rows can be ticked, / goes to the search field. Enter on a
@@ -1320,7 +1460,7 @@
 
 		return html`<div className="strata-panel" ref=${ root }>
 			${ filters && ! compact
-				? html`<div className="strata-filters">
+				? html`<div className="strata-filters strata-findings-filters">
 						<${ Segmented }
 							label=${ __( 'Severity', 'strata-site-audit' ) }
 							value=${ severity }
@@ -1335,42 +1475,59 @@
 						/>
 						<span className="strata-spacer"></span>
 						${ extra || null }
-						<label className="strata-filter-label" htmlFor=${ 'strata-status-' + uid }>${ __( 'Status', 'strata-site-audit' ) }</label>
-						<select id=${ 'strata-status-' + uid } className="strata-input" value=${ status } onChange=${ ( e ) => setStatus( e.target.value ) }>
-							<option value="open">${ __( 'Open', 'strata-site-audit' ) }</option>
-							<option value="ignored">${ __( 'Ignored', 'strata-site-audit' ) }</option>
-							<option value="accepted">${ __( 'Intentional', 'strata-site-audit' ) }</option>
-							<option value="wrong">${ __( 'Reported as wrong', 'strata-site-audit' ) }</option>
-							<option value="fixed">${ __( 'Fixed', 'strata-site-audit' ) }</option>
-							<option value="all">${ __( 'All', 'strata-site-audit' ) }</option>
-						</select>
+						<label htmlFor=${ 'strata-status-' + uid }>
+							<span className="strata-filter-label" id=${ 'strata-status-label-' + uid }>${ __( 'Status', 'strata-site-audit' ) }</span>
+							<select id=${ 'strata-status-' + uid } className="strata-input" aria-labelledby=${ 'strata-status-label-' + uid } value=${ status } onChange=${ ( e ) => setStatus( e.target.value ) }>
+								<option value="open">${ __( 'Open', 'strata-site-audit' ) }</option>
+								<option value="ignored">${ __( 'Ignored', 'strata-site-audit' ) }</option>
+								<option value="accepted">${ __( 'Intentional', 'strata-site-audit' ) }</option>
+								<option value="wrong">${ __( 'Reported as wrong', 'strata-site-audit' ) }</option>
+								<option value="fixed">${ __( 'Fixed', 'strata-site-audit' ) }</option>
+								<option value="all">${ __( 'All', 'strata-site-audit' ) }</option>
+							</select>
+						</label>
 						<label className="screen-reader-text" htmlFor=${ 'strata-search-' + uid }>${ __( 'Search findings', 'strata-site-audit' ) }</label>
 						<input id=${ 'strata-search-' + uid } className="strata-input strata-search" type="search" placeholder=${ __( 'Search', 'strata-site-audit' ) } value=${ search } onInput=${ ( e ) => setSearch( e.target.value ) } />
 					</div>`
 				: null }
 			${ bulk && pickable.length
-				? html`<div className=${ S.cx( 'strata-bulkbar', picked.length && 'is-active' ) }>
+				? html`<div className=${ S.cx( 'strata-bulkbar', ( wholeSet ? held : picked ).length && 'is-active' ) }>
 						<label className="strata-bulkbar-all">
 							<input
 								type="checkbox"
-								disabled=${ ! current }
+								disabled=${ ! current || locked }
 								checked=${ allPicked }
 								ref=${ ( node ) => {
-									if ( node ) node.indeterminate = picked.length > 0 && ! allPicked;
+									if ( node ) node.indeterminate = somePicked;
 								} }
-								onChange=${ ( e ) => selectAll( e.target.checked ) }
+								onChange=${ ( e ) => selectAll( ! wholeSet && e.target.checked ) }
 							/>
 							${ __( 'Select all on this page', 'strata-site-audit' ) }
 						</label>
-						<${ S.Slot } name="findings.toolbar" selected=${ picked } onChanged=${ afterBulk } />
+						<${ S.Slot }
+							name="findings.toolbar"
+							selected=${ wholeSet ? held : picked }
+							whole=${ !! wholeSet }
+							total=${ q.data ? q.data.total : 0 }
+							pages=${ q.data ? q.data.pages : 0 }
+							page=${ page }
+							listParams=${ listParams }
+							listId=${ name }
+							current=${ current }
+							onSelectWhole=${ selectWhole }
+							onChanged=${ afterBulk }
+							onLock=${ setLocked }
+							outside=${ outside }
+						/>
 					</div>`
 				: null }
+			${ proNote ? html`<${ BulkProNote }>${ __( 'Strata Pro can act on many findings at once, with one Undo.', 'strata-site-audit' ) }<//>` : null }
 			${ ( q.loading && ! q.data ) || pastEnd
 				? html`<${ Skeleton } rows=${ 5 } />`
 				: q.error
 					? html`<div className="strata-panel-error"><${ ErrorBox } error=${ q.error } onRetry=${ q.reload } /></div>`
 					: items.length
-						? html`<ul className="strata-list">${ items.map( ( f ) => html`<${ IssueRow } key=${ f.id } finding=${ f } onOpen=${ ( x, fix ) => setOpen( { finding: x, fix: !! fix } ) } onChanged=${ q.reload } selectable=${ bulk } selectDisabled=${ ! current } selected=${ !! selected[ f.id ] } onSelect=${ select } />` ) }</ul>`
+						? html`<ul className="strata-list">${ items.map( ( f ) => html`<${ IssueRow } key=${ f.id } finding=${ f } onOpen=${ ( x, fix ) => setOpen( { finding: x, fix: !! fix } ) } onChanged=${ q.reload } selectable=${ bulk } selectDisabled=${ ! current || locked || ( !! wholeSet && ! inSet( f ) ) } selectOutside=${ !! wholeSet && ! inSet( f ) } selected=${ isPicked( f ) } onSelect=${ select } />` ) }</ul>`
 						: html`<${ EmptyState } title=${ emptyTitle || __( 'Nothing to fix here', 'strata-site-audit' ) } action=${ emptyAction }>${ emptyText || ( severity !== 'all' || term || status !== 'open' ? __( 'No findings match these filters.', 'strata-site-audit' ) : __( 'This part of the site looks clean.', 'strata-site-audit' ) ) }<//>` }
 			${ ! compact && q.data ? html`<${ Pagination } page=${ page } pages=${ q.data.pages } total=${ q.data.total } onChange=${ setPage } />` : null }
 			${ keyed && items.length
@@ -1382,11 +1539,25 @@
 		</div>`;
 	}
 
+	// Free, where Pro's bulk bar would be on a list of more than one page: one quiet line saying what Pro does
+	// there, with the link to the plans. Not sticky and no controls, so it never reads as a locked bar.
+	// `children`: the sentence, from the list it sits on.
+	function BulkProNote( { children } ) {
+		return html`<div className="strata-bulkbar is-note"><${ S.components.ProNote }>${ children }<//></div>`;
+	}
+
 	// FindingRow stays as an alias for code written before the shared row had its name.
-	Object.assign( S.components, { FindingsTable, IssueRow, FindingRow: IssueRow, FindingDrawer: Drawer, FixForm } );
+	Object.assign( S.components, { FindingsTable, IssueRow, FindingRow: IssueRow, FindingDrawer: Drawer, FixForm, BulkProNote } );
 	S.FIX_LABELS = FIX_LABELS;
+	// The severities the "All" segment lists, for counts that must match the list (the Issues Type filter).
+	S.NEEDS_ATTENTION = NEEDS_ATTENTION;
 	// The one fix flow (POST /fixes, toast with Undo, Activity entry), for screens that offer fixes outside a row.
 	S.applyFix = applyFix;
 	// The caveat a trash fix shows before it runs, for the bulk tools: [what Strata can and cannot see, how to get files back].
-	S.trashCaveat = ( type ) => ( CONFIRM[ type ] ? [ CONFIRM[ type ].note ].concat( CONFIRM[ type ].trash ? [ TRASH_HIDDEN ] : [] ) : null );
+	// `n`, optional: how many the confirm runs on; over 1, a fix that has set wording uses it.
+	S.trashCaveat = ( type, n ) => {
+		const spec = CONFIRM[ type ];
+		if ( ! spec ) return null;
+		return [ n > 1 && spec.noteMany ? spec.noteMany( n ) : spec.note ].concat( spec.trash ? [ TRASH_HIDDEN ] : [] );
+	};
 } )();

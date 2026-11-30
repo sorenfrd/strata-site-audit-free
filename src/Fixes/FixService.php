@@ -428,12 +428,13 @@ class FixService {
 	}
 
 	/**
-	 * Whether an Activity row of this type has an undo: scan events and permanent deletes do not.
+	 * Whether an Activity row of this type has an undo: scan events and permanent deletes do not, and what the
+	 * Database screen did is put back from its own trash.
 	 *
 	 * @param string $fix_type Action type.
 	 */
 	public static function undoable( string $fix_type ): bool {
-		return ! in_array( $fix_type, array( 'scan', MediaTrash::TYPE ), true );
+		return ! in_array( $fix_type, array( 'scan', MediaTrash::TYPE, \Strata\Database\Bin::TYPE ), true );
 	}
 
 	/**

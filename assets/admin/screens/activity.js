@@ -8,6 +8,15 @@
 	const { html, el, api, __, sprintf } = S;
 	const { useState } = el;
 
+	// What the kind column calls each entry. Shared as S.activityLabel, so a slot names an entry the same way.
+	const OWN_LABELS = {
+		ignore: __( 'Ignored', 'strata-site-audit' ),
+		scan: __( 'Scan', 'strata-site-audit' ),
+		'empty-trash': __( 'Deleted permanently', 'strata-site-audit' ),
+		database: __( 'Database', 'strata-site-audit' ),
+	};
+	const label = ( t ) => OWN_LABELS[ t ] || S.FIX_LABELS[ t ] || t;
+
 	function ActivityScreen() {
 		const { Skeleton, EmptyState, Pagination, Button, Tag, ErrorBox } = S.components;
 		const [ page, setPage ] = useState( 1 );
@@ -40,23 +49,21 @@
 		rows.forEach( ( a ) => {
 			if ( a.batch_id && ! firstOfBatch[ a.batch_id ] ) firstOfBatch[ a.batch_id ] = a.id;
 		} );
+		// A slot above the list gets `data`, the list's answer (null until its first load, a new object on each load),
+		// `page`, the page that answer is for (so a new answer for another page can be told from a reload), and `onDone`
+		// to reload the list.
 		const batchDone = () => {
 			window.dispatchEvent( new Event( 'strata:changed' ) );
 			q.reload();
 		};
-		const OWN_LABELS = {
-			ignore: __( 'Ignored', 'strata-site-audit' ),
-			scan: __( 'Scan', 'strata-site-audit' ),
-			'empty-trash': __( 'Deleted permanently', 'strata-site-audit' ),
-		};
-		const label = ( t ) => OWN_LABELS[ t ] || S.FIX_LABELS[ t ] || t;
 		return html`<section>
 			<div className="strata-screen-head">
 				<div>
 					<h1 className="strata-title">${ __( 'Activity', 'strata-site-audit' ) }</h1>
-					<p className="strata-lede">${ __( 'Every scan and every change made through Strata. Each change saved what it replaced and can be undone. Files deleted permanently from the trash cannot.', 'strata-site-audit' ) }</p>
+					<p className="strata-lede">${ __( 'Every scan and every change made through Strata. Each change saved what it replaced and can be undone. Files deleted permanently from the trash cannot, and database changes are put back from the Database trash.', 'strata-site-audit' ) }</p>
 				</div>
 			</div>
+			<${ S.Slot } name="activity.top" data=${ q.data } page=${ page } onDone=${ batchDone } />
 			<div className="strata-panel">
 				${ q.loading && ! q.data
 					? html`<${ Skeleton } rows=${ 5 } />`
@@ -89,5 +96,6 @@
 		</section>`;
 	}
 
+	S.activityLabel = label;
 	S.register( 'activity', __( 'Activity', 'strata-site-audit' ), ActivityScreen );
 } )();

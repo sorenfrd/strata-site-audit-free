@@ -48,6 +48,12 @@ class ScanRunner {
 	const PRUNE_HOOK = 'strata_prune';
 	/** Option holding how many scans the pending prune keeps; set when a scan finishes, cleared by the prune. */
 	const PRUNE_OPTION = 'strata_prune_due';
+
+	/**
+	 * Option: the newest scan that closed while the site had Pro. Scans up to it are the history made with
+	 * Pro: they stay when the licence ends, and Free's limit counts only the scans made since.
+	 */
+	const PRO_HISTORY = 'strata_pro_history_to';
 	/**
 	 * Why a module's results in a scan are incomplete, as kept in progress['incomplete'] (module id => reason):
 	 * a queue item was dropped after MAX_ATTEMPTS, a discover or finalize step failed or was given up, or the
@@ -227,17 +233,27 @@ class ScanRunner {
 	 * @param ScanContext|null $ctx     Its context when the caller has one.
 	 */
 	private function prune_after( int $scan_id, ?ScanContext $ctx = null ): void {
-		$ctx = null === $ctx ? ( $this->context_factory )( $scan_id ) : $ctx;
-		$this->schedule_prune( $ctx->features()->keep_scans( (int) $ctx->settings()->get( 'keep_scans' ) ) );
+		$ctx  = null === $ctx ? ( $this->context_factory )( $scan_id ) : $ctx;
+		$keep = $ctx->features()->keep_scans( (int) $ctx->settings()->get( 'keep_scans' ) );
+		if ( $ctx->features()->is_pro() ) {
+			// With Pro every scan is one history, pruned to the number it is set to keep.
+			update_option( self::PRO_HISTORY, max( $scan_id, (int) get_option( self::PRO_HISTORY, 0 ) ), false );
+			$this->schedule_prune( $keep );
+			return;
+		}
+		// Without it, the scans made with Pro are left as they are.
+		$this->schedule_prune( $keep, (int) get_option( self::PRO_HISTORY, 0 ) );
 	}
 
 	/**
-	 * Asks for old scans to be pruned, keeping $keep: records the number and queues the WP-Cron event.
+	 * Asks for old scans to be pruned, keeping $keep: records the number and queues the WP-Cron event. The
+	 * record is "keep" or "keep:above"; a version that reads it as a number still reads the first.
 	 *
-	 * @param int $keep Finished scans to keep.
+	 * @param int $keep  Finished scans to keep.
+	 * @param int $above The scans up to this id are left alone, 0 for none.
 	 */
-	private function schedule_prune( int $keep ): void {
-		update_option( self::PRUNE_OPTION, max( 1, $keep ), false );
+	private function schedule_prune( int $keep, int $above = 0 ): void {
+		update_option( self::PRUNE_OPTION, max( 1, $keep ) . ( $above > 0 ? ':' . $above : '' ), false );
 		if ( false === wp_next_scheduled( self::PRUNE_HOOK ) ) {
 			wp_schedule_single_event( time(), self::PRUNE_HOOK );
 		}
@@ -248,12 +264,13 @@ class ScanRunner {
 	 * again when a scan starts.
 	 */
 	public function prune_due(): void {
-		$keep = (int) get_option( self::PRUNE_OPTION, 0 );
+		$due  = explode( ':', (string) get_option( self::PRUNE_OPTION, '0' ) );
+		$keep = (int) $due[0];
 		if ( $keep <= 0 ) {
 			return;
 		}
 		delete_option( self::PRUNE_OPTION );
-		$this->scans->prune( $keep );
+		$this->scans->prune( $keep, (int) ( $due[1] ?? 0 ) );
 	}
 
 	/**
@@ -1248,7 +1265,8 @@ class ScanRunner {
 			)
 		);
 		$this->jobs->cancel( $scan_id );
-		$failed = true === $this->scans->transition( $scan_id, 'failed', ScanRepository::OPEN_STATUSES );
+		// The reason goes on the scan as well: it is a sentence of Strata's own, and the Activity screen reads it.
+		$failed = true === $this->scans->transition( $scan_id, 'failed', ScanRepository::OPEN_STATUSES, $message );
 		if ( $failed ) {
 			/** Fires when a scan is failed by the engine. @param int $scan_id Scan. */
 			do_action( 'strata_scan_failed', $scan_id );

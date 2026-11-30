@@ -13,8 +13,8 @@ defined( 'ABSPATH' ) || exit;
  * Table names and CREATE statements for dbDelta.
  */
 final class Schema {
-	const VERSION = '9';
-	const TABLES  = array( 'scans', 'queue', 'assets', 'usages', 'links', 'findings', 'actions', 'redirects', 'hits_404', 'samples' );
+	const VERSION = '11';
+	const TABLES  = array( 'scans', 'queue', 'assets', 'usages', 'links', 'findings', 'actions', 'redirects', 'hits_404', 'samples', 'db_trash' );
 
 	/**
 	 * Full prefixed table name.
@@ -126,6 +126,8 @@ final class Schema {
   KEY fingerprint (fingerprint),
   KEY scan_status (scan_id,status)
 ) $c;",
+			// batch_undone (schema 11): each batch and its changes not undone are counted from this key alone, without
+			// reading the rows, where the Undo copies are.
 			"CREATE TABLE {$t['actions']} (
   id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
   user_id bigint(20) unsigned NOT NULL DEFAULT 0,
@@ -139,7 +141,8 @@ final class Schema {
   batch_id varchar(36) NULL,
   PRIMARY KEY  (id),
   KEY created_at (created_at),
-  KEY batch_id (batch_id)
+  KEY batch_id (batch_id),
+  KEY batch_undone (batch_id,undone_at)
 ) $c;",
 			"CREATE TABLE {$t['redirects']} (
   id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
@@ -171,6 +174,21 @@ final class Schema {
   page_index longtext NOT NULL,
   PRIMARY KEY  (id),
   KEY scan_key (scan_id,sample_key)
+) $c;",
+			// What the Database screen took out of the site and can put back (schema 10): an option with its
+			// value, the events of a scheduled hook, a table under the name it was given, or the autoload flag
+			// an option had.
+			"CREATE TABLE {$t['db_trash']} (
+  id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  kind varchar(12) NOT NULL,
+  name varchar(191) NOT NULL,
+  owner varchar(191) NOT NULL DEFAULT '',
+  payload longtext NOT NULL,
+  bytes bigint(20) unsigned NOT NULL DEFAULT 0,
+  user_id bigint(20) unsigned NOT NULL DEFAULT 0,
+  created_at datetime NOT NULL,
+  PRIMARY KEY  (id),
+  KEY kind_name (kind,name)
 ) $c;",
 		);
 	}

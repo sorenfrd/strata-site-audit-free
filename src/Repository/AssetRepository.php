@@ -153,9 +153,10 @@ class AssetRepository extends BaseRepository {
 	 * @param int $unit_asset_id code_unit asset id.
 	 */
 	public function code_for_unit( int $unit_asset_id ): string {
-		$json = $this->db()->get_var( $this->db()->prepare( "SELECT s.meta FROM {$this->t( 'assets' )} u JOIN {$this->t( 'assets' )} s ON s.scan_id = u.scan_id AND s.kind = 'code_source' AND s.asset_key = u.asset_key WHERE u.id = %d LIMIT 1", $unit_asset_id ) );
-		$meta = $this->dec( is_string( $json ) ? $json : null );
-		return (string) ( $meta['code'] ?? '' );
+		// By the unit's own key through find(), which compares the binary hash: joined on the key column, MySQL
+		// (whose collation ignores case) could answer with the source of `Header.php` for `header.php`.
+		$unit = $this->db()->get_row( $this->db()->prepare( "SELECT scan_id, asset_key FROM {$this->t( 'assets' )} WHERE id = %d", $unit_asset_id ), ARRAY_A );
+		return is_array( $unit ) ? $this->code_of( (int) $unit['scan_id'], (string) $unit['asset_key'] ) : '';
 	}
 
 	/**

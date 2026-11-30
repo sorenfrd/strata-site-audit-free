@@ -195,7 +195,7 @@
 		start: __( 'Starting...', 'strata-site-audit' ),
 		pause: __( 'Pausing...', 'strata-site-audit' ),
 		resume: __( 'Resuming...', 'strata-site-audit' ),
-		cancel: __( 'Cancelling...', 'strata-site-audit' ),
+		cancel: __( 'Canceling...', 'strata-site-audit' ),
 	};
 
 	// Status, then Report, then the scan buttons. Report keeps its place in every state, so it is never

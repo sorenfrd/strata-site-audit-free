@@ -49,6 +49,7 @@ final class HealthController extends BaseController {
 					'fix_first'     => array(),
 					'sources'       => new \stdClass(),
 					'stale'         => new \stdClass(),
+					'previous'      => null,
 				)
 			);
 		}
@@ -58,6 +59,19 @@ final class HealthController extends BaseController {
 		$summary['sources'] = (object) $summary['sources'];
 		$summary['counts']  = (object) $summary['counts'];
 		$summary['stale']   = (object) $stale;
+		// The scan before, for "up 4 since the scan before": its health number as that scan left it, and when it
+		// finished. Null for a site's first scan, and when either scan has no number.
+		$summary['previous'] = null;
+		$scans               = $this->c->get( 'scans' );
+		$before              = null === $summary['overall'] ? null : $scans->previous_completed( $view->newest() );
+		$earlier             = null === $before ? null : $scans->view( $before );
+		$was                 = null === $earlier ? null : Summary::overall( $this->c, $earlier );
+		if ( null !== $was ) {
+			$summary['previous'] = array(
+				'overall'     => $was,
+				'finished_at' => (string) ( $scans->get( $before )['finished_at'] ?? '' ),
+			);
+		}
 		return $this->ok( $summary );
 	}
 

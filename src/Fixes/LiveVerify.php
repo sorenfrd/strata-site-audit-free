@@ -243,7 +243,7 @@ final class LiveVerify {
 	 * @param Finding $f Finding.
 	 */
 	public static function page_of( Finding $f ): string {
-		$norm = new UrlNormalizer( home_url( '/' ) );
+		$norm = ( new UrlNormalizer( home_url( '/' ) ) )->leave_out( \Strata\Scanners\LinksScanner::other_site_folders() );
 		foreach ( (array) ( $f->evidence['found_on'] ?? array() ) as $entry ) {
 			$url = is_array( $entry ) ? (string) ( $entry['url'] ?? '' ) : '';
 			if ( preg_match( '#^https?://#i', $url ) && $norm->in_site( $url ) && ! UrlNormalizer::is_file_url( $url ) ) {

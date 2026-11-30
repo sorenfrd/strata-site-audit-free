@@ -118,7 +118,7 @@ final class ScanLog {
 			case 'resumed':
 				return __( 'Resumed', 'strata-site-audit' );
 			case 'cancelled':
-				return __( 'Cancelled', 'strata-site-audit' );
+				return __( 'Canceled', 'strata-site-audit' );
 			case 'failed':
 				return '' !== (string) ( $scan['error'] ?? '' )
 					/* translators: %s: error message. */

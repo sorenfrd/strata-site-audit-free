@@ -359,12 +359,19 @@ class ShortcodesScanner implements Scanner, ResumableDiscover, ResumableFinalize
 		++$probes;
 		$page_tags = $this->valid_page( $result[ $url ], $url, $page ) ? $this->finder->raw_tags( (string) $result[ $url ]['body'] ) : null;
 		$ids       = $ctx->assets()->asset_ids_on( $ctx->scan_id(), 'shortcode', 'post', $page );
+		$stored    = null === $page_tags ? '' : (string) get_post_field( 'post_content', $page );
 		foreach ( $ctx->assets()->get_many( $ids ) as $other ) {
 			if ( isset( $other->meta['provided'] ) || ! empty( $settled[ (int) $other->id ] ) ) {
 				continue;
 			}
 			if ( (int) $other->id === (int) $asset->id || ! $this->provided_here( $other, $ctx ) ) {
-				$value = null === $page_tags ? 'unchecked' : ( in_array( (string) $other->meta['tag'], $page_tags, true ) ? 'leftover' : 'front_end' );
+				$tag   = (string) $other->meta['tag'];
+				$value = null === $page_tags ? 'unchecked' : ( in_array( $tag, $page_tags, true ) ? 'leftover' : 'front_end' );
+				// `[[tag]]` prints the tag's name on purpose. A page that holds that as well shows `[tag` whether
+				// its shortcode runs or not, so this page cannot tell.
+				if ( 'leftover' === $value && 1 === preg_match( '/\\[\\[' . preg_quote( $tag, '/' ) . '(?=[\\s\\]\\/])/', $stored ) ) {
+					$value = 'unchecked';
+				}
 				$this->store( $other, $value, $ctx );
 			}
 			$settled[ (int) $other->id ] = (string) $other->meta['provided'];

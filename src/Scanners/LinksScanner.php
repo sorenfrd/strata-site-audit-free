@@ -1127,9 +1127,43 @@ class LinksScanner implements BatchScanner, ResumableDiscover, ResumableFinalize
 	 */
 	private function normalizer(): UrlNormalizer {
 		if ( null === $this->normalizer ) {
-			$this->normalizer = new UrlNormalizer( home_url( '/' ) );
+			$this->normalizer = ( new UrlNormalizer( home_url( '/' ) ) )->leave_out( self::other_site_folders() );
 		}
 		return $this->normalizer;
+	}
+
+	/**
+	 * The folders of the other sites of a network in sub-folders, as paths (`/shop/`): on such a network the
+	 * sites share one host, and the ones below this site's address are not this site's pages. Empty on a
+	 * single site and on a network in sub-domains, where each site has a host of its own.
+	 *
+	 * @return string[]
+	 */
+	public static function other_site_folders(): array {
+		$folders = array();
+		if ( is_multisite() && ! is_subdomain_install() ) {
+			$here  = get_site();
+			$sites = get_sites(
+				array(
+					'number'       => 1000,
+					'domain'       => $here ? $here->domain : '',
+					'site__not_in' => array( get_current_blog_id() ),
+					'deleted'      => 0,
+				)
+			);
+			foreach ( (array) $sites as $site ) {
+				if ( $site instanceof \WP_Site && '/' !== $site->path ) {
+					$folders[] = $site->path;
+				}
+			}
+		}
+		/**
+		 * Filters the folders under this site's address that belong to other sites and are not crawled as its
+		 * pages.
+		 *
+		 * @param string[] $folders Paths, such as `/shop/`.
+		 */
+		return array_values( array_filter( array_map( 'strval', (array) apply_filters( 'strata_other_site_folders', $folders ) ) ) );
 	}
 
 	/**

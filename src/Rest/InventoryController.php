@@ -43,6 +43,17 @@ final class InventoryController extends BaseController {
 			)
 		);
 		$this->route( '/inventory/media/counts', 'GET', array( $this, 'media_counts' ), array( 'scan_id' => array( 'type' => 'integer' ) ) );
+		// Every file the Unused filter lets a person pick, for a batch over the whole set.
+		$this->route(
+			'/inventory/media/ids',
+			'GET',
+			array( $this, 'media_ids' ),
+			array(
+				'scan_id' => array( 'type' => 'integer' ),
+				'filter'  => array( 'type' => 'string' ),
+				'search'  => array( 'type' => 'string' ),
+			)
+		);
 		$this->route(
 			'/inventory/assets/(?P<id>\d+)/usages',
 			'GET',
@@ -112,6 +123,29 @@ final class InventoryController extends BaseController {
 				'trash_available'   => TrashMediaFixer::available(),
 				'trash_days'        => $days,
 				'trash_off_message' => TrashMediaFixer::unavailable_message(),
+			)
+		);
+	}
+
+	/**
+	 * Every file of the Unused media filter a person can pick, in the list's order, up to
+	 * FindingsController::whole_set_max() (the filter `strata_whole_set_max`): its asset id, unused-media
+	 * finding id, confidence and attachment id. `total` counts every such file; while the trash is not
+	 * available `ids` is empty. Any other filter answers nothing.
+	 *
+	 * @param WP_REST_Request $req Request.
+	 */
+	public function media_ids( WP_REST_Request $req ): \WP_REST_Response {
+		$limit = FindingsController::whole_set_max();
+		$scan  = $this->module_scan( $req, 'media' );
+		$set   = null === $scan ? array(
+			'ids'   => array(),
+			'total' => 0,
+		) : ( new MediaRows( $this->c->get( 'assets' ), $this->c->get( 'findings' ) ) )->ids( $scan, (string) $req->get_param( 'filter' ), (string) $req->get_param( 'search' ), $limit );
+		return $this->ok(
+			$set + array(
+				'limit'           => $limit,
+				'trash_available' => TrashMediaFixer::available(),
 			)
 		);
 	}

@@ -75,6 +75,13 @@ abstract class BaseController {
 	}
 
 	/**
+	 * The byte order mark a CSV file starts with. A spreadsheet that opens a CSV without one reads it in the
+	 * computer's own encoding and shows "café" as "cafÃ©". Programs that read CSV as UTF-8 skip it, and
+	 * Strata's own redirect import does.
+	 */
+	const CSV_BOM = "\xEF\xBB\xBF";
+
+	/**
 	 * Answers this request with a file download instead of JSON. The hook serves this one response and then
 	 * unhooks itself, so a later request in the same process (WP-CLI, tests, a persistent PHP worker) is never
 	 * answered with this file.

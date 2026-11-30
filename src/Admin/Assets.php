@@ -170,6 +170,8 @@ final class Assets {
 							'php'           => PHP_MAJOR_VERSION . '.' . PHP_MINOR_VERSION,
 							'supportEmail'  => 'support@stratasiteaudit.com',
 							'upgradeUrl'    => $pro ? '' : self::upgrade_url(),
+							// The free edition's "Have a license key?" help on Settings (LicenseHelp).
+							'licenseHelp'   => ! $pro && LicenseHelp::applies(),
 						)
 					) . ';',
 					'before'

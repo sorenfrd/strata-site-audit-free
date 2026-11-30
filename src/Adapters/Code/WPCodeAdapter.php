@@ -59,9 +59,15 @@ class WPCodeAdapter extends PostCodeAdapter implements WritableCodeSource {
 		return $this->read_post_content( $native_id );
 	}
 
+	/** The option WPCode keeps the snippets it runs in: location => snippets, each with its id and its code. */
+	const CACHE = 'wpcode_snippets';
+
+	/** Post meta: what WPCode's list held for a snippet Strata switched off while WPCode was off. */
+	const HELD = '_strata_wpcode_listed';
+
 	/**
-	 * Saves the snippet's code, then asks WPCode (when it is active) to rebuild the cache of loaded
-	 * snippets it runs from. That cache method is not verified against WPCode's source.
+	 * Saves the snippet's code, then sees that the list WPCode runs from holds the new code: WPCode rebuilds
+	 * it when it is active, and Strata changes the snippet's own entries when it is not.
 	 *
 	 * @param string $native_id Post id.
 	 * @param string $code      Code.
@@ -70,13 +76,17 @@ class WPCodeAdapter extends PostCodeAdapter implements WritableCodeSource {
 		if ( ! $this->write_post_content( $native_id, $code ) ) {
 			return false;
 		}
-		$this->rebuild_cache();
+		if ( ! $this->rebuild_cache() ) {
+			$this->recode( (int) $native_id, $code );
+		}
 		return true;
 	}
 
 	/**
-	 * Switches the snippet off or on, then asks WPCode to rebuild its cache, as after a write: without that a
-	 * snippet set to draft could go on running from the list WPCode keeps.
+	 * Switches the snippet off or on, then sees that the list WPCode runs from agrees: without that a snippet
+	 * set to draft goes on running from the list. WPCode rebuilds the list when it is active. When it is
+	 * switched off nobody does, and WPCode would run the old list the moment it is switched on again, so
+	 * Strata takes the snippet out of the list itself and keeps what it took for the way back.
 	 *
 	 * @param string $native_id Post id.
 	 * @param bool   $on        Enable.
@@ -85,21 +95,131 @@ class WPCodeAdapter extends PostCodeAdapter implements WritableCodeSource {
 		if ( ! parent::set_enabled( $native_id, $on ) ) {
 			return false;
 		}
-		$this->rebuild_cache();
+		if ( $this->rebuild_cache() ) {
+			// WPCode listed the snippet as it is now: an entry kept from an earlier switch off is out of date.
+			delete_post_meta( (int) $native_id, self::HELD );
+		} elseif ( $on ) {
+			$this->relist( (int) $native_id );
+		} else {
+			$this->unlist( (int) $native_id );
+		}
 		return true;
 	}
 
 	/**
-	 * Asks WPCode (when it is active) to rebuild the cache of loaded snippets it runs from. That cache method
-	 * is not verified against WPCode's source: it is called only when it exists.
+	 * Whether the site prints something compiled from the snippet's code and not the code itself. WPCode
+	 * compiles an SCSS snippet in the browser when it is saved and prints that CSS (`_wpcode_compiled_code`):
+	 * a change to the source alone would not show, and Strata cannot compile SCSS.
+	 *
+	 * @param string $native_id Post id.
 	 */
-	protected function rebuild_cache(): void {
+	public function compiled( string $native_id ): bool {
+		return 'scss' === $this->term( (int) $native_id, 'wpcode_type', 'html' );
+	}
+
+	/**
+	 * Takes a snippet out of the list WPCode runs from and keeps its entries on the snippet. A site where
+	 * WPCode kept no list gets none.
+	 *
+	 * @param int $id Post id.
+	 */
+	private function unlist( int $id ): void {
+		$list = get_option( self::CACHE, null );
+		if ( ! is_array( $list ) ) {
+			return;
+		}
+		$held = array();
+		foreach ( $list as $location => $snippets ) {
+			if ( ! is_array( $snippets ) ) {
+				continue;
+			}
+			foreach ( $snippets as $key => $snippet ) {
+				if ( is_array( $snippet ) && (int) ( $snippet['id'] ?? 0 ) === $id ) {
+					$held[ $location ][] = $snippet;
+					unset( $snippets[ $key ] );
+				}
+			}
+			$list[ $location ] = array_values( $snippets );
+		}
+		if ( array() === $held ) {
+			return;
+		}
+		update_option( self::CACHE, $list );
+		// Post meta is unslashed on the way in.
+		update_post_meta( $id, self::HELD, wp_slash( $held ) );
+	}
+
+	/**
+	 * Puts back the entries unlist() kept, where the list does not hold the snippet already.
+	 *
+	 * @param int $id Post id.
+	 */
+	private function relist( int $id ): void {
+		$held = get_post_meta( $id, self::HELD, true );
+		delete_post_meta( $id, self::HELD );
+		$list = get_option( self::CACHE, null );
+		if ( ! is_array( $held ) || ! is_array( $list ) ) {
+			return;
+		}
+		$changed = false;
+		foreach ( $held as $location => $snippets ) {
+			$there = is_array( $list[ $location ] ?? null ) ? $list[ $location ] : array();
+			foreach ( $there as $snippet ) {
+				if ( is_array( $snippet ) && (int) ( $snippet['id'] ?? 0 ) === $id ) {
+					continue 2;
+				}
+			}
+			foreach ( (array) $snippets as $snippet ) {
+				$there[] = $snippet;
+				$changed = true;
+			}
+			$list[ $location ] = $there;
+		}
+		if ( $changed ) {
+			update_option( self::CACHE, $list );
+		}
+	}
+
+	/**
+	 * Gives the snippet's entries in the list WPCode runs from the code just saved.
+	 *
+	 * @param int    $id   Post id.
+	 * @param string $code Code.
+	 */
+	private function recode( int $id, string $code ): void {
+		$list = get_option( self::CACHE, null );
+		if ( ! is_array( $list ) ) {
+			return;
+		}
+		$changed = false;
+		foreach ( $list as $location => $snippets ) {
+			foreach ( is_array( $snippets ) ? $snippets : array() as $key => $snippet ) {
+				if ( is_array( $snippet ) && (int) ( $snippet['id'] ?? 0 ) === $id && ( $snippet['code'] ?? null ) !== $code ) {
+					$list[ $location ][ $key ]['code'] = $code;
+					$changed                           = true;
+				}
+			}
+		}
+		if ( $changed ) {
+			update_option( self::CACHE, $list );
+		}
+	}
+
+	/**
+	 * Asks WPCode, when it is active, to rebuild the list of snippets it runs from, the way WPCode does after
+	 * its own save (`WPCode_Snippet::rebuild_cache()`; run against WPCode 2.4.2 on 2026-11-14).
+	 *
+	 * @return bool Whether WPCode rebuilt its list.
+	 */
+	protected function rebuild_cache(): bool {
 		if ( function_exists( 'wpcode' ) ) {
 			$wpcode = wpcode();
 			if ( is_object( $wpcode ) && isset( $wpcode->cache ) && is_object( $wpcode->cache ) && method_exists( $wpcode->cache, 'cache_all_loaded_snippets' ) ) {
 				$wpcode->cache->cache_all_loaded_snippets();
+				return true;
 			}
 		}
+		return false;
 	}
 
 	/**

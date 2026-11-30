@@ -64,7 +64,7 @@ final class RedirectsController extends BaseController {
 		$csv  = RedirectCsv::export( $this->c->get( 'redirect_sources' )->redirects() );
 		$name = sanitize_file_name( 'redirects-' . gmdate( 'Y-m-d' ) . '.csv' );
 		return $this->serve_file(
-			$csv,
+			self::CSV_BOM . $csv,
 			array(
 				'Content-Type'        => 'text/csv; charset=utf-8',
 				'Content-Disposition' => 'attachment; filename="' . $name . '"',

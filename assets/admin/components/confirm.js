@@ -303,5 +303,7 @@
 
 	Object.assign( S.components, { ConfirmDialog, RemovalDialog, FindingFixDialog, AssetFixDialog, RemovalPlaces: PlaceList, WhereChecked } );
 	S.asksInDialog = asksInDialog;
+	// What the dialog of a removal says it does, for anything that asks about the same fix elsewhere; null for none.
+	S.dialogNote = ( type ) => ( COPY[ type ] ? COPY[ type ].note : null );
 	S.REMOVAL_LABELS = Object.fromEntries( Object.keys( COPY ).map( ( k ) => [ k, COPY[ k ].action ] ) );
 } )();

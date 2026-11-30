@@ -102,13 +102,17 @@
 		</span>`;
 	}
 
-	function Tile( { item, note, onOpen, selectable, selected, onSelect } ) {
+	// `selectOutside`: the box is off because a selected set is held that this file is not in; it says so.
+	function Tile( { item, note, onOpen, selectable, selectDisabled, selectOutside, selected, onSelect } ) {
 		const name = fileName( item );
+		const why = selectOutside ? S.notInSet() : '';
+		const descId = why ? 'strata-not-in-set-media-' + item.id : undefined;
 		const facts = [ dimensions( item ), item.missing ? '' : fileSize( item.filesize ) ].filter( Boolean ).join( ', ' );
 		return html`<li className=${ S.cx( selected && 'is-selected' ) }>
 			${ selectable
 				? html`<label className="strata-tile-check">
-						<input type="checkbox" checked=${ !! selected } onChange=${ ( e ) => onSelect( item, e.target.checked ) } aria-label=${ sprintf( /* translators: %s: file name. */ __( 'Select %s', 'strata-site-audit' ), name ) } />
+						<input type="checkbox" disabled=${ !! selectDisabled } checked=${ !! selected } title=${ why || undefined } aria-describedby=${ descId } onChange=${ ( e ) => onSelect( item, e.target.checked ) } aria-label=${ sprintf( /* translators: %s: file name. */ __( 'Select %s', 'strata-site-audit' ), name ) } />
+						${ why ? html`<span className="screen-reader-text" id=${ descId }>${ why }</span>` : null }
 					</label>`
 				: null }
 			<button type="button" className="strata-tile" onClick=${ () => onOpen( item ) }>
@@ -371,6 +375,9 @@
 		const [ opened, setOpened ] = useState( null );
 		const [ finding, setFinding ] = useState( null );
 		const [ selected, setSelected ] = useState( {} );
+		// Every file the filter and search match, when the bulk slot fetched it (`onSelectWhole`):
+		// `{ whole: true, items }`, with `off` the ids unticked since. It clears whenever the page selection does.
+		const [ wholeSet, setWholeSet ] = useState( null );
 		const touched = useRef( false );
 
 		// A new address from outside (a link, the back button) replaces the filters. The router hands over a
@@ -399,16 +406,27 @@
 		useEffect( () => {
 			setPage( 1 );
 			setSelected( {} );
+			setWholeSet( null );
 		}, [ filter, term ] );
-		useEffect( () => setSelected( {} ), [ page, version ] );
+		// A finished scan is a new list: the files reload (useApi) and the selection goes, as for a new page.
+		const scanVersion = S.useScanVersion();
+		useEffect( () => {
+			setSelected( {} );
+			setWholeSet( null );
+		}, [ page, version, scanVersion ] );
+		// While the slot says so (`onLock( true )`: a run of its bar goes), no box can change.
+		const [ locked, setLocked ] = useState( false );
 
 		const setFilter = ( f ) => {
 			touched.current = true;
 			setFilterRaw( f );
 		};
 		const groups = filter === 'duplicates';
+		// Each answer says what it was asked for, so the bulk slot is told `current` only once the answer on
+		// screen is the one for this filter, search and page.
+		const requestKey = JSON.stringify( [ filter, term, page ] );
 		const q = S.useApi(
-			() => api.getPaged( '/inventory/media', { filter: filter === 'all' ? '' : filter, search: term, page, per_page: groups ? GROUPS_PER_PAGE : PER_PAGE } ).then( ( r ) => ( { ...r, filter } ) ),
+			() => api.getPaged( '/inventory/media', { filter: filter === 'all' ? '' : filter, search: term, page, per_page: groups ? GROUPS_PER_PAGE : PER_PAGE } ).then( ( r ) => ( { ...r, filter, term, key: requestKey } ) ),
 			[ filter, term, page, version ]
 		);
 		// Right after a filter change the previous answer is still in hand until the new one arrives, and the
@@ -449,18 +467,72 @@
 		// Pro also picks large images on the Oversized filter and resizes them together.
 		const bulkSlot = filter === 'oversized' ? 'media.bulk.oversized' : 'media.bulk';
 		const bulk = ( filter === 'unused' || filter === 'oversized' ) && S.hasSlot( bulkSlot );
+		// Without Pro, an Unused list of more than one page says once, where the bar would be, what Pro would do there:
+		// only where Pro could (the site's media trash takes files, as each file on screen says). It follows the answer
+		// on screen, which stays while a new search or page loads, so it never moves the grid on its own.
+		const proNote = filter === 'unused' && ! S.hasSlot( 'media.bulk' ) && !! data && data.filter === filter && data.pages > 1 && items.some( ( i ) => i.trash_available );
 		const pickable = bulk
 			? items.filter( ( i ) => ! i.trashed && ! i.missing && ( filter === 'oversized' ? ( i.finding_ids || {} )[ 'oversized-image' ] : i.trash_available && ( i.finding_ids || {} )[ 'unused-media' ] ) )
 			: [];
-		const picked = Object.keys( selected ).map( ( id ) => selected[ id ] );
-		const allPicked = pickable.length > 0 && pickable.every( ( i ) => selected[ i.id ] );
-		const select = ( item, on ) =>
+		// Only files still listed and still pickable: one trashed or gone since it was ticked is never sent.
+		const picked = pickable.filter( ( i ) => selected[ i.id ] );
+		// A held file this page shows as no longer pickable (trashed, missing, its finding gone) leaves the set.
+		const gone = new Set( items.filter( ( i ) => ! pickable.includes( i ) ).map( ( i ) => i.id ) );
+		const held = wholeSet ? wholeSet.items.filter( ( i ) => ! wholeSet.off[ i.id ] && ! gone.has( i.id ) ) : [];
+		const heldIds = new Set( held.map( ( i ) => i.id ) );
+		// The page box tells the truth about the page: checked when every pickable file of it is ticked (held, for a
+		// whole set), mixed when some are, clear when none are.
+		const onPage = pickable.filter( ( i ) => ( wholeSet ? heldIds.has( i.id ) : !! selected[ i.id ] ) ).length;
+		const allPicked = pickable.length > 0 && onPage === pickable.length;
+		const somePicked = onPage > 0 && ! allPicked;
+		// Whether a file can be ticked while a whole set is held: only files the set holds (unticked ones included).
+		const inSet = ( item ) => !! wholeSet && wholeSet.items.some( ( x ) => x.id === item.id );
+		// With a whole set held, a file unticked leaves it and stays out until ticked again; the set stays whole.
+		// A file the set does not hold cannot join it.
+		const select = ( item, on ) => {
+			if ( wholeSet ) {
+				setWholeSet( ( cur ) => {
+					if ( ! cur || ! cur.items.some( ( x ) => x.id === item.id ) ) return cur;
+					const off = { ...cur.off };
+					if ( on ) delete off[ item.id ];
+					else off[ item.id ] = true;
+					return { ...cur, off };
+				} );
+				return;
+			}
 			setSelected( ( cur ) => {
 				const next = { ...cur };
 				if ( on ) next[ item.id ] = item;
 				else delete next[ item.id ];
 				return next;
 			} );
+		};
+		// The selection belongs to the filter, search, page and version: a setter handed out under other ones (an ids
+		// request still on its way when the search changed) is ignored. Taking or dropping a whole set also drops the
+		// page's own ticks.
+		const selectionKey = JSON.stringify( [ filter, term, page, version, scanVersion ] );
+		// Each change of key is a new generation, so a filter changed and changed back still turns a late call away.
+		const selection = useRef( { key: selectionKey, gen: 0 } );
+		if ( selection.current.key !== selectionKey ) selection.current = { key: selectionKey, gen: selection.current.gen + 1 };
+		const selectWhole = ( ( gen ) => ( list ) => {
+			if ( selection.current.gen !== gen ) return;
+			setSelected( {} );
+			setWholeSet( list ? { whole: true, items: list, off: {} } : null );
+		} )( selection.current.gen );
+		// The same object while its content is unchanged, so the slot can use it in effect dependencies.
+		const paramsRef = useRef( null );
+		if ( ! paramsRef.current || paramsRef.current.filter !== filter || paramsRef.current.search !== term ) paramsRef.current = { filter, search: term };
+		const listParams = paramsRef.current;
+		// What the bulk slot gets. `selected`: what a bulk run acts on, the page's ticked files, or while a whole set
+		// is held (`whole`) the items `onSelectWhole( items )` handed over, in their ids-route shape, minus files
+		// unticked since and files this page shows as no longer pickable. Files the set holds can be unticked and
+		// ticked again; a file it does not hold cannot be ticked meanwhile (its box is disabled).
+		// `onSelectWhole( items | null )` works only while the filter, search and page are the ones it was rendered
+		// with, unchanged since.
+		// `listParams`: what GET /inventory/media is sent, page and per_page aside. `current`: the files shown are
+		// the answer for this filter, search and page, and no reload is landing. Also `total`, `pages`, `page` and `onChanged`.
+		// `onLock( bool )`: the slot says when the selection must not change (a run of its bar goes) and when it may again.
+		// `outside`: how many files of this page a held set does not hold (their boxes are off).
 
 		const empty = EMPTY[ filter ];
 		let content;
@@ -480,7 +552,7 @@
 			content = html`<${ DuplicateGroups } groups=${ items } trashAvailable=${ body.trash_available !== false } trashOff=${ body.trash_off_message } onOpen=${ open } onChanged=${ changed } />`;
 		} else {
 			content = html`<ul className="strata-media-grid">
-				${ items.map( ( i ) => html`<${ Tile } key=${ i.id } item=${ i } onOpen=${ open } selectable=${ pickable.includes( i ) } selected=${ !! selected[ i.id ] } onSelect=${ select } />` ) }
+				${ items.map( ( i ) => html`<${ Tile } key=${ i.id } item=${ i } onOpen=${ open } selectable=${ pickable.includes( i ) } selectDisabled=${ locked || ( !! wholeSet && ! inSet( i ) ) } selectOutside=${ !! wholeSet && ! inSet( i ) } selected=${ wholeSet ? heldIds.has( i.id ) : !! selected[ i.id ] } onSelect=${ select } />` ) }
 			</ul>`;
 		}
 
@@ -506,28 +578,46 @@
 			</div>
 			<div className=${ S.cx( 'strata-panel', 'strata-media-panel', groups && 'is-groups' ) }>
 				${ bulk && pickable.length
-					? html`<div className=${ S.cx( 'strata-bulkbar', picked.length && 'is-active' ) }>
+					? html`<div className=${ S.cx( 'strata-bulkbar', ( wholeSet ? held : picked ).length && 'is-active' ) }>
 							<label className="strata-bulkbar-all">
 								<input
 									type="checkbox"
+									disabled=${ locked }
 									checked=${ allPicked }
 									ref=${ ( node ) => {
-										if ( node ) node.indeterminate = picked.length > 0 && ! allPicked;
+										if ( node ) node.indeterminate = somePicked;
 									} }
 									onChange=${ ( e ) => {
+										// Unticking it lets go of everything, a whole set included.
 										const next = {};
-										if ( e.target.checked ) pickable.forEach( ( i ) => ( next[ i.id ] = i ) );
+										if ( ! wholeSet && e.target.checked ) pickable.forEach( ( i ) => ( next[ i.id ] = i ) );
+										setWholeSet( null );
 										setSelected( next );
 									} }
 								/>
 								${ __( 'Select all on this page', 'strata-site-audit' ) }
 							</label>
-							<${ S.Slot } name=${ bulkSlot } selected=${ picked } onChanged=${ () => {
-								setSelected( {} );
-								changed();
-							} } />
+							<${ S.Slot }
+								name=${ bulkSlot }
+								selected=${ wholeSet ? held : picked }
+								whole=${ !! wholeSet }
+								total=${ data ? data.total : 0 }
+								pages=${ data ? data.pages : 0 }
+								page=${ page }
+								listParams=${ listParams }
+								current=${ !! data && data.key === requestKey && ! q.loading }
+								onSelectWhole=${ selectWhole }
+								onChanged=${ () => {
+									setSelected( {} );
+									setWholeSet( null );
+									changed();
+								} }
+								onLock=${ setLocked }
+								outside=${ wholeSet ? pickable.filter( ( i ) => ! inSet( i ) ).length : 0 }
+							/>
 						</div>`
 					: null }
+				${ proNote ? html`<${ S.components.BulkProNote }>${ __( 'Strata Pro can move unused files to the trash in one batch, with one Undo.', 'strata-site-audit' ) }<//>` : null }
 				${ content }
 				${ data ? html`<${ Pagination } page=${ page } pages=${ data.pages } total=${ data.total } onChange=${ setPage } />` : null }
 			</div>

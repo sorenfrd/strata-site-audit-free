@@ -40,6 +40,9 @@ final class ReferenceRemover {
 	/** Cover block attributes that describe its background file. */
 	const COVER_ATTRS = array( 'url', 'id', 'backgroundType' );
 
+	/** Media and Text block attributes that describe its file, and the link around it. */
+	const MEDIA_TEXT_ATTRS = array( 'mediaId', 'mediaLink', 'mediaType', 'mediaUrl', 'mediaAlt', 'mediaSizeSlug', 'href', 'linkDestination', 'linkTarget', 'linkClass', 'rel' );
+
 	/**
 	 * Elementor widgets that are nothing but their media: the widget leaves the page when that is the address.
 	 * Widgets with text of their own (image box, call to action, flip box) keep it and only lose the media.
@@ -489,6 +492,16 @@ final class ReferenceRemover {
 				$s = substr( $s, 0, $span['start'] ) . $this->cover( $s, $span ) . substr( $s, $end );
 				continue;
 			}
+			if ( 'media-text' === $name ) {
+				// Media and Text keeps its text: only its file goes.
+				$s = substr( $s, 0, $span['start'] ) . $this->media_text( $s, $span ) . substr( $s, $end );
+				continue;
+			}
+			if ( 'gallery' === $name ) {
+				// An old gallery keeps its other images.
+				$s = substr( $s, 0, $span['start'] ) . $this->old_gallery( $s, $span ) . substr( $s, $end );
+				continue;
+			}
 			$caption = in_array( $name, self::CAPTIONED, true ) ? self::caption( (string) $span['inner'] ) : null;
 			if ( null !== $caption ) {
 				$s = substr( $s, 0, $span['start'] ) . "<!-- wp:paragraph -->\n<p>" . $caption . "</p>\n<!-- /wp:paragraph -->" . substr( $s, $end );
@@ -544,6 +557,129 @@ final class ReferenceRemover {
 	}
 
 	/**
+	 * Where the media figure of a Media and Text block is in the block's markup, when it shows the address:
+	 * the offset and length of what is inside `<figure class="wp-block-media-text__media">`. The figure is
+	 * the block's own, before or after its text (never inside the blocks that text is made of). Null when the
+	 * block shows another file or none.
+	 *
+	 * @param string $inner The block's markup between its comments.
+	 * @return array{0:int,1:int}|null
+	 */
+	private function media_text_figure( string $inner ): ?array {
+		$first = strpos( $inner, '<!-- wp:' );
+		$last  = false === $first ? false : strrpos( $inner, '<!-- /wp:' );
+		$after = false === $last ? false : strpos( $inner, '-->', $last );
+		// The parts of the block that are its own: all of it, or what is before and after the blocks inside.
+		$parts = false === $first || false === $after
+			? array( array( 0, strlen( $inner ) ) )
+			: array( array( 0, $first ), array( $after + 3, strlen( $inner ) - $after - 3 ) );
+		foreach ( $parts as $part ) {
+			$own = substr( $inner, $part[0], $part[1] );
+			if ( ! preg_match( '/<figure\b[^>]*\bwp-block-media-text__media\b[^>]*>(.*?)<\/figure\s*>/is', $own, $m, PREG_OFFSET_CAPTURE ) ) {
+				continue;
+			}
+			if ( preg_match_all( '/<(?:img|video)\b(?:[^>"\']|"[^"]*"|\'[^\']*\')*>/i', $m[1][0], $tags ) && $this->any_src( $tags[0] ) ) {
+				return array( $part[0] + (int) $m[1][1], strlen( $m[1][0] ) );
+			}
+			return null;
+		}
+		return null;
+	}
+
+	/**
+	 * The list items of an old gallery that show the address: each item's whole markup, with the id its image
+	 * names (`data-id`), 0 when it names none.
+	 *
+	 * @param string $inner The gallery's markup between its comments.
+	 * @return array<int, array{0:string,1:int}>
+	 */
+	private function old_gallery_items( string $inner ): array {
+		if ( false === strpos( $inner, 'blocks-gallery-item' ) || ! preg_match_all( '/<li\b[^>]*\bblocks-gallery-item\b[^>]*>.*?<\/li\s*>/is', $inner, $items ) ) {
+			return array();
+		}
+		$out = array();
+		foreach ( $items[0] as $item ) {
+			if ( preg_match_all( '/<img\b(?:[^>"\']|"[^"]*"|\'[^\']*\')*>/i', $item, $tags ) && $this->any_src( $tags[0] ) ) {
+				$out[] = array( $item, (int) self::attr( $tags[0][0], 'data-id' ) );
+			}
+		}
+		return $out;
+	}
+
+	/**
+	 * An old gallery without the images of the address, as the block editor accepts it: their list items go,
+	 * their ids leave `ids` in the block comment, and the `columns-N` class of the figure follows the images
+	 * that are left (at most 3) unless the block sets `columns` itself.
+	 *
+	 * @param string              $s    Whole markup.
+	 * @param array<string,mixed> $span Gallery block span.
+	 */
+	private function old_gallery( string $s, array $span ): string {
+		$start  = (int) $span['start'];
+		$at     = (int) $span['inner_at'];
+		$inner  = (string) $span['inner'];
+		$opener = substr( $s, $start, $at - $start );
+		$closer = substr( $s, $at + strlen( $inner ), (int) $span['end'] - $at - strlen( $inner ) );
+		$gone   = array();
+		foreach ( $this->old_gallery_items( $inner ) as $item ) {
+			$inner  = str_replace( $item[0], '', $inner );
+			$gone[] = $item[1];
+		}
+		$raw   = (string) ( $span['attrs_raw'] ?? '' );
+		$attrs = '' === trim( $raw ) ? null : json_decode( trim( $raw ) );
+		$fixed = $attrs instanceof \stdClass && isset( $attrs->columns );
+		if ( $attrs instanceof \stdClass && isset( $attrs->ids ) && is_array( $attrs->ids ) ) {
+			$attrs->ids = array_values(
+				array_filter(
+					$attrs->ids,
+					static function ( $id ) use ( $gone ) {
+						return ! in_array( (int) $id, $gone, true );
+					}
+				)
+			);
+			$opener     = str_replace( $raw, self::block_attrs( $attrs ) . ' ', $opener );
+		}
+		if ( ! $fixed ) {
+			$left  = (int) preg_match_all( '/<li\b[^>]*\bblocks-gallery-item\b/i', $inner );
+			$inner = (string) preg_replace( '/(<figure\b[^>]*\bwp-block-gallery\b[^>]*?\bcolumns-)\d+/i', '${1}' . min( 3, $left ), $inner, 1 );
+		}
+		return $opener . $inner . $closer;
+	}
+
+	/**
+	 * A Media and Text block of the address without its file, as the block editor saves the block with no
+	 * media: the figure stays and is empty, the attributes that name the file and its link leave the block
+	 * comment, the wrapper keeps its classes, and the blocks inside stay, cleaned the same way. (Taking the
+	 * figure out, or leaving `mediaId` behind, gives markup the editor calls invalid.)
+	 *
+	 * @param string              $s    Whole markup.
+	 * @param array<string,mixed> $span Media and Text block span.
+	 */
+	private function media_text( string $s, array $span ): string {
+		$start  = (int) $span['start'];
+		$at     = (int) $span['inner_at'];
+		$inner  = (string) $span['inner'];
+		$opener = substr( $s, $start, $at - $start );
+		$closer = substr( $s, $at + strlen( $inner ), (int) $span['end'] - $at - strlen( $inner ) );
+		$raw    = (string) ( $span['attrs_raw'] ?? '' );
+		$attrs  = '' === trim( $raw ) ? null : json_decode( trim( $raw ) );
+		if ( $attrs instanceof \stdClass ) {
+			foreach ( self::MEDIA_TEXT_ATTRS as $key ) {
+				unset( $attrs->{$key} );
+			}
+			$opener = str_replace( $raw, array() === get_object_vars( $attrs ) ? '' : self::block_attrs( $attrs ) . ' ', $opener );
+		}
+		$figure = $this->media_text_figure( $inner );
+		if ( null !== $figure ) {
+			$inner = substr( $inner, 0, $figure[0] ) . substr( $inner, $figure[0] + $figure[1] );
+		}
+		if ( false !== strpos( $inner, '<!-- wp:' ) ) {
+			$inner = $this->blocks( $inner );
+		}
+		return $opener . $inner . $closer;
+	}
+
+	/**
 	 * Markup without inline background images of the address; a cover background `<div>` left with no
 	 * background goes.
 	 *
@@ -576,7 +712,7 @@ final class ReferenceRemover {
 	 *
 	 * @param \stdClass $attrs Attributes.
 	 */
-	private static function block_attrs( \stdClass $attrs ): string {
+	public static function block_attrs( \stdClass $attrs ): string {
 		$json = (string) json_encode( $attrs, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE ); // phpcs:ignore WordPress.WP.AlternativeFunctions.json_encode_json_encode -- pure class.
 		return str_replace(
 			array( '--', '<', '>', '&', '\\"' ),
@@ -592,6 +728,14 @@ final class ReferenceRemover {
 	 */
 	private function block_is_the_address( array $span ): bool {
 		$name = (string) $span['name'];
+		if ( 'core/media-text' === $name ) {
+			return null !== $this->media_text_figure( (string) $span['inner'] );
+		}
+		if ( 'core/gallery' === $name ) {
+			// Only the gallery of before WordPress 5.9, which holds its images as list items. The gallery of
+			// today is made of image blocks, and each of those is handled as an image block.
+			return array() !== $this->old_gallery_items( (string) $span['inner'] );
+		}
 		if ( 0 !== strpos( $name, 'core/' ) || ! in_array( substr( $name, 5 ), self::BLOCKS, true ) ) {
 			return false;
 		}

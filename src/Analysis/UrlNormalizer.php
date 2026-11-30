@@ -22,6 +22,12 @@ class UrlNormalizer {
 	private $home_host;
 	/** @var string */
 	private $home_path;
+	/**
+	 * Folders under this site's address that belong to other sites (see leave_out()).
+	 *
+	 * @var string[]
+	 */
+	private $others = array();
 
 	/**
 	 * @param string $home_url Site home URL.
@@ -30,6 +36,25 @@ class UrlNormalizer {
 		$p               = parse_url( $home_url ); // phpcs:ignore WordPress.WP.AlternativeFunctions.parse_url_parse_url -- pure class, no WP dependency.
 		$this->home_host = $this->host_key( (string) ( $p['host'] ?? '' ), isset( $p['port'] ) ? (int) $p['port'] : null, (string) ( $p['scheme'] ?? 'http' ) );
 		$this->home_path = rtrim( (string) ( $p['path'] ?? '' ), '/' );
+	}
+
+	/**
+	 * Names the folders of other sites that sit under this site's address: on a network in sub-folders the
+	 * main site at example.com holds example.com/shop/, which is another site with its own audit. in_site()
+	 * then answers false for them. A folder that is not under this site's own, or is its own, changes nothing.
+	 *
+	 * @param string[] $paths Paths of the other sites, such as `/shop/`.
+	 * @return $this
+	 */
+	public function leave_out( array $paths ): self {
+		$this->others = array();
+		foreach ( $paths as $path ) {
+			$path = rtrim( (string) $path, '/' );
+			if ( '' !== $path && $path !== $this->home_path && ( '' === $this->home_path || 0 === strpos( $path, $this->home_path . '/' ) ) ) {
+				$this->others[] = $path;
+			}
+		}
+		return $this;
 	}
 
 	/**
@@ -169,7 +194,8 @@ class UrlNormalizer {
 	/**
 	 * Whether an absolute URL is a page of this site: internal, and at or under the folder the site lives in.
 	 * A site in a folder (example.com/blog, or a site of a network in sub-folders) shares its host with other
-	 * sites, whose pages are theirs to audit. The crawl reads only pages in the site; is_internal() stays the
+	 * sites, whose pages are theirs to audit, and so does the main site of such a network with the sites in
+	 * its folders (leave_out()). The crawl reads only pages in the site; is_internal() stays the
 	 * rule for everything else, since uploads and theme files of the site can sit outside its folder.
 	 *
 	 * @param string $abs Absolute URL.
@@ -178,10 +204,15 @@ class UrlNormalizer {
 		if ( ! $this->is_internal( $abs ) ) {
 			return false;
 		}
+		$path = (string) parse_url( $abs, PHP_URL_PATH ); // phpcs:ignore WordPress.WP.AlternativeFunctions.parse_url_parse_url
+		foreach ( $this->others as $other ) {
+			if ( $path === $other || 0 === strpos( $path, $other . '/' ) ) {
+				return false;
+			}
+		}
 		if ( '' === $this->home_path ) {
 			return true;
 		}
-		$path = (string) parse_url( $abs, PHP_URL_PATH ); // phpcs:ignore WordPress.WP.AlternativeFunctions.parse_url_parse_url
 		return $path === $this->home_path || 0 === strpos( $path, $this->home_path . '/' );
 	}
 

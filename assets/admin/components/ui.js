@@ -347,12 +347,141 @@
 		</div>`;
 	}
 
-	/* Toasts: a tiny global queue so any component can confirm an action with Undo. */
+	/* Toasts: a tiny global queue so any component can confirm an action with Undo. `opts.action` is one
+	   { label, onClick }; `opts.actions` a list of them, shown in order. A click closes the toast unless onClick
+	   returns false. A toast closes by itself after `opts.timeout` (7 s by default), and its timer stops while it
+	   has the focus or the pointer is over it (WCAG 2.2.1). A toast with more than one action, or marked `sticky`,
+	   never closes by itself: an action, Dismiss, Escape or a newer sticky toast pushing it out closes it (a toast that
+	   closes by itself is pushed out first). `focusAction`: the index of the action that takes the focus when the toast
+	   shows. A toast that has the focus when it closes hands it on: to what the action's `focus()` gives once it is on
+	   the page (the action may draw it a moment later), else to where the focus was before the toast took it, else to
+	   an open dialog or drawer, else to the screen's heading. `onClose()`, when given, runs once when the toast leaves,
+	   whatever closed it. */
 	let toastListeners = [];
 	let toastSeq = 0;
 	function toast( message, opts = {} ) {
 		const t = { id: ++toastSeq, message, ...opts };
 		toastListeners.forEach( ( l ) => l( t ) );
+	}
+	// Least time a paused toast still shows once the focus or the pointer leaves it.
+	const TOAST_RESUME = 2000;
+	const toastActions = ( t ) => t.actions || ( t.action ? [ t.action ] : [] );
+	const isSticky = ( t ) => !! t.sticky || toastActions( t ).length > 1;
+	const focusLost = () => {
+		const at = document.activeElement;
+		return ! at || at === document.body || ! at.isConnected;
+	};
+	const focusable = ( n ) => !! n && n.isConnected && ! n.disabled && n.getAttribute( 'aria-disabled' ) !== 'true';
+	// Where the focus goes once a toast that had it closed: see the comment on toast(). Tries for a second, for as
+	// long as the focus is lost; the action's own target first, for half of it.
+	function focusAfterToast( box, action, before ) {
+		let ticks = 0;
+		// Lost, or still in the toast while it is being taken off the page.
+		const lost = () => focusLost() || box.contains( document.activeElement );
+		const tick = () => {
+			if ( ! lost() ) return;
+			const own = action && action.focus ? action.focus() : null;
+			let to = focusable( own ) ? own : null;
+			if ( ! to && ( ! action || ! action.focus || ticks >= 10 ) ) {
+				// An open dialog or drawer holds the page: the focus goes back into it, not behind it.
+				const layer = document.querySelector( '[role="alertdialog"], [role="dialog"][aria-modal="true"]' );
+				const heading = document.querySelector( '.strata-main h1, .strata h1' );
+				// A control that went inert (behind a dialog), or one in another toast, is not where the focus goes back.
+				const back = focusable( before ) && ! before.closest( '[inert], .strata-toast' ) ? before : null;
+				to = back || layer || heading;
+				if ( to && to !== before && ! to.matches( 'a[href], button, input, select, textarea, [tabindex]' ) ) to.setAttribute( 'tabindex', '-1' );
+			}
+			if ( to ) to.focus();
+			if ( lost() && ticks++ < 20 ) setTimeout( tick, 50 );
+		};
+		setTimeout( tick, 0 );
+	}
+	function ToastItem( { t, onClose } ) {
+		const node = useRef( null );
+		// Where the focus was before it came into the toast.
+		const before = useRef( null );
+		const actions = toastActions( t );
+		const sticky = isSticky( t );
+		const msgId = 'strata-toast-msg-' + t.id;
+		const close = ( action ) => {
+			const box = node.current;
+			const had = !! box && box.contains( document.activeElement );
+			onClose( t.id );
+			if ( had ) focusAfterToast( box, action, before.current );
+		};
+		useEffect( () => {
+			const box = node.current;
+			if ( ! box ) return undefined;
+			const came = ( e ) => {
+				if ( e.relatedTarget && ! box.contains( e.relatedTarget ) ) before.current = e.relatedTarget;
+			};
+			box.addEventListener( 'focusin', came );
+			return () => box.removeEventListener( 'focusin', came );
+		}, [] );
+		useEffect( () => {
+			const box = node.current;
+			if ( sticky || ! box ) return undefined;
+			let left = t.timeout || 7000;
+			let since = 0;
+			let timer = null;
+			let hover = false;
+			let focus = false;
+			const run = () => {
+				since = Date.now();
+				timer = setTimeout( () => onClose( t.id ), left );
+			};
+			const update = () => {
+				if ( hover || focus ) {
+					if ( timer ) {
+						clearTimeout( timer );
+						timer = null;
+						left = Math.max( TOAST_RESUME, left - ( Date.now() - since ) );
+					}
+				} else if ( ! timer ) run();
+			};
+			// The pointer counts once it moves on the toast: one that appears under a resting pointer still closes.
+			const enter = () => ! hover && ( ( hover = true ), update() );
+			const leave = () => ( ( hover = false ), update() );
+			const fin = () => ( ( focus = true ), update() );
+			const fout = ( e ) => ( ( focus = box.contains( e.relatedTarget ) ), update() );
+			box.addEventListener( 'pointermove', enter );
+			box.addEventListener( 'mouseleave', leave );
+			box.addEventListener( 'focusin', fin );
+			box.addEventListener( 'focusout', fout );
+			run();
+			return () => {
+				clearTimeout( timer );
+				box.removeEventListener( 'pointermove', enter );
+				box.removeEventListener( 'mouseleave', leave );
+				box.removeEventListener( 'focusin', fin );
+				box.removeEventListener( 'focusout', fout );
+			};
+		}, [] );
+		useEffect( () => {
+			if ( t.focusAction === undefined || ! node.current ) return;
+			const to = node.current.querySelectorAll( '.strata-toast-action' )[ t.focusAction ];
+			if ( to ) to.focus();
+		}, [] );
+		// Escape closes the toast the focus is in, and goes no further.
+		const onKeyDown = ( e ) => {
+			if ( e.key !== 'Escape' ) return;
+			e.stopPropagation();
+			close( null );
+		};
+		return html`<div ref=${ node } role=${ t.error ? 'alert' : 'group' } aria-labelledby=${ msgId } onKeyDown=${ onKeyDown } className=${ cx( 'strata-toast', t.error && 'is-error', actions.length > 1 && 'is-stacked' ) }>
+			<${ Icon } name=${ t.error ? 'warning' : 'check-circle' } size="large" className="strata-toast-icon" />
+			<div className="strata-toast-body">
+				<span id=${ msgId }>${ t.message }</span>
+				${ t.details && t.details.length ? html`<ul className="strata-toast-details">${ t.details.map( ( d, i ) => html`<li key=${ i }>${ d }</li>` ) }</ul>` : null }
+			</div>
+			${ actions.map(
+				( a, i ) => html`<button key=${ i } type="button" className="strata-toast-action" onClick=${ () => {
+						// An action that answers false could not run now and keeps the toast open.
+						if ( a.onClick() !== false ) close( a );
+					} }>${ a.label }</button>`
+			) }
+			<button type="button" className="strata-toast-close" aria-label=${ __( 'Dismiss', 'strata-site-audit' ) } onClick=${ () => close( null ) }><${ Icon } name="close" /></button>
+		</div>`;
 	}
 	function Toasts() {
 		const [ items, setItems ] = useState( [] );
@@ -366,13 +495,32 @@
 			setItems( ( cur ) => cur.filter( ( x ) => x.id !== id ) );
 			setAnnounce( ( cur ) => ( cur.id === id ? { id: 0, text: '' } : cur ) );
 		}, [] );
+		// Each toast that left since the last draw, whatever closed it, says so once.
+		const shown = useRef( [] );
+		useEffect( () => {
+			const now = new Set( items.map( ( x ) => x.id ) );
+			shown.current.forEach( ( x ) => ! now.has( x.id ) && x.onClose && x.onClose() );
+			shown.current = items;
+		}, [ items ] );
 		useEffect( () => {
 			const add = ( t ) => {
 				// A trailing no-break space makes the same message twice in a row, while the first is still open, a
 				// change the reader announces.
 				if ( ! t.error ) setAnnounce( ( cur ) => ( { id: t.id, text: t.message + ( cur.text.endsWith( '\u00A0' ) ? '' : '\u00A0' ) } ) );
-				setItems( ( cur ) => [ ...cur.slice( -2 ), t ] );
-				setTimeout( () => close( t.id ), t.timeout || 7000 );
+				// Three at most: the oldest that would close by itself goes first. A toast that waits for the person
+				// (sticky) goes only for another sticky one, once no quick one is left. A quick toast that finds three
+				// sticky ones shows as a fourth, so four is the most that ever show.
+				setItems( ( cur ) => {
+					let list = cur;
+					const room = () => {
+						const quick = list.findIndex( ( x ) => ! isSticky( x ) );
+						list = list.filter( ( x, i ) => i !== ( quick >= 0 ? quick : 0 ) );
+					};
+					if ( isSticky( t ) ) {
+						while ( list.length >= 3 ) room();
+					} else if ( list.length >= 3 && list.some( ( x ) => ! isSticky( x ) ) ) room();
+					return [ ...list, t ];
+				} );
 			};
 			toastListeners.push( add );
 			return () => {
@@ -381,22 +529,7 @@
 		}, [] );
 		return html`<div className="strata-toasts">
 			<div className="screen-reader-text" role="status" aria-live="polite" aria-atomic="true">${ announce.text }</div>
-			${ items.map(
-				( t ) => html`<div key=${ t.id } role=${ t.error ? 'alert' : undefined } className=${ cx( 'strata-toast', t.error && 'is-error' ) }>
-					<${ Icon } name=${ t.error ? 'warning' : 'check-circle' } size="large" className="strata-toast-icon" />
-					<div className="strata-toast-body">
-						<span>${ t.message }</span>
-						${ t.details && t.details.length ? html`<ul className="strata-toast-details">${ t.details.map( ( d, i ) => html`<li key=${ i }>${ d }</li>` ) }</ul>` : null }
-					</div>
-					${ t.action
-						? html`<button type="button" onClick=${ () => {
-								close( t.id );
-								t.action.onClick();
-							} }>${ t.action.label }</button>`
-						: null }
-					<button type="button" className="strata-toast-close" aria-label=${ __( 'Dismiss', 'strata-site-audit' ) } onClick=${ () => close( t.id ) }><${ Icon } name="close" /></button>
-				</div>`
-			) }
+			${ items.map( ( t ) => html`<${ ToastItem } key=${ t.id } t=${ t } onClose=${ close } />` ) }
 		</div>`;
 	}
 
@@ -433,13 +566,19 @@
 		},
 	};
 
+	/* The scan store's version, which bumps when a scan finishes; draws again only then, not on every poll. */
+	function useScanVersion() {
+		const [ version, setVersion ] = useState( () => S.scanVersion() );
+		useEffect( () => S.scan.subscribe( () => setVersion( S.scan.version ) ), [] );
+		return version;
+	}
+
 	/* Data fetching hook with reload support. */
 	function useApi( fn, deps ) {
 		const [ state, setState ] = useState( { loading: true, data: null, error: null } );
 		const [ tick, setTick ] = useState( 0 );
 		// Refetch when a scan finishes (the store bumps its version) without remounting the screen.
-		const [ scanVersion, setScanVersion ] = useState( () => S.scanVersion() );
-		useEffect( () => S.scan.subscribe( () => setScanVersion( S.scan.version ) ), [] );
+		const scanVersion = useScanVersion();
 		useEffect( () => {
 			let live = true;
 			setState( ( s ) => ( { ...s, loading: true, error: null } ) );
@@ -477,10 +616,14 @@
 
 	S.cx = cx;
 	S.toast = toast;
+	// Whether the focus is lost (on the page body, or on a node that left), and whether a node can take it now.
+	S.focusLost = focusLost;
+	S.focusable = focusable;
 	S.running = running;
 	// The key a batch of changes runs under while it is being undone as a whole.
 	S.batchKey = ( batchId ) => 'batch:' + batchId;
 	S.useApi = useApi;
+	S.useScanVersion = useScanVersion;
 	S.format.relative = relative;
 	S.format.path = pathOf;
 	S.SEVERITY_LABELS = SEVERITY_LABELS;

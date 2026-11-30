@@ -26,7 +26,26 @@
 
 	S.components.SettingField = Field;
 
-	function SettingsScreen() {
+	// The free edition has no Activate License link (the SDK adds it to Pro only), so a person with a key is told
+	// where Pro comes from. Shown only when the server says so (S.boot.licenseHelp: the free edition, Pro off).
+	// The Plugins screen row links here with #settings?show=license, which scrolls to it and focuses its heading.
+	function LicenseHelp( { show } ) {
+		const title = useRef( null );
+		useEffect( () => {
+			if ( show && title.current ) {
+				title.current.scrollIntoView( { block: 'center' } );
+				title.current.focus( { preventScroll: true } );
+			}
+		}, [ show ] );
+		/* translators: %s: a link to the person's Freemius account, with the text "your Freemius account". Keep %s exactly as it is (not %1$s): the text is split there. */
+		const [ before, after ] = __( 'A key works only in Strata Pro, a separate download. Get it from %s, install it and activate it, then enter your key when it asks. Activating Pro turns off this free version. Your settings and scans stay.', 'strata-site-audit' ).split( '%s' );
+		return html`<div className="strata-pro-key">
+			<h3 ref=${ title } tabIndex="-1">${ __( 'Have a license key?', 'strata-site-audit' ) }</h3>
+			<p>${ before }<a className="strata-pro-link" href="https://users.freemius.com" target="_blank" rel="noopener noreferrer">${ __( 'your Freemius account', 'strata-site-audit' ) }<span className="screen-reader-text"> ${ __( '(opens in a new tab)', 'strata-site-audit' ) }</span></a>${ after }</p>
+		</div>`;
+	}
+
+	function SettingsScreen( { params } ) {
 		const { Skeleton, Button, Tag, ErrorBox } = S.components;
 		const q = S.useApi( () => api.get( '/settings' ), [] );
 		const [ form, setForm ] = useState( null );
@@ -133,7 +152,8 @@
 					fallback=${ html`<div className="strata-section">
 						<h2 className="strata-section-title">${ __( 'In Strata Pro', 'strata-site-audit' ) }</h2>
 						<div className="strata-panel"><ul className="strata-pro-list">${ PRO.map( ( p ) => html`<li key=${ p }>${ p }</li>` ) }</ul>
-						${ S.boot.upgradeUrl ? html`<p className="strata-pro-note"><a className="strata-pro-link" href=${ S.boot.upgradeUrl }>${ __( 'See Strata Pro plans', 'strata-site-audit' ) }</a></p>` : null }</div>
+						${ S.boot.upgradeUrl ? html`<p className="strata-pro-note"><a className="strata-pro-link" href=${ S.boot.upgradeUrl }>${ __( 'See Strata Pro plans', 'strata-site-audit' ) }</a></p>` : null }
+						${ S.boot.licenseHelp ? html`<${ LicenseHelp } show=${ !! params && params.show === 'license' } />` : null }</div>
 					</div>` }
 				/>
 				${ pro ? html`<div className="strata-panel strata-savebar-end">${ savebar }</div>` : null }

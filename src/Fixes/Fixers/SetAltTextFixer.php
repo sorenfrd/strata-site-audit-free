@@ -407,7 +407,134 @@ class SetAltTextFixer implements Fixer, VerifiableFixer {
 		if ( ! $set || false !== strpos( $content, $token ) ) {
 			return $content;
 		}
-		return str_replace( $token, esc_attr( $alt ), $tags->get_updated_html() );
+		return self::comments( str_replace( $token, esc_attr( $alt ), $tags->get_updated_html() ), $id, $alt );
+	}
+
+	/**
+	 * The content with the alt text also in the comment of each block that keeps it there. Some blocks of other
+	 * plugins write the alt text of their image twice, in the tag and in the attributes of their block comment
+	 * (Spectra's Image keeps `alt` beside `id`; Spectra's Info Box and Kadence's Info Box keep an object with
+	 * `id`, `url` and `alt`). A tag that was given a text under a comment that still says none is a block the
+	 * editor calls invalid, and its "recovery" puts the empty text back.
+	 *
+	 * For a block that is not WordPress's own and whose own markup shows the image with the text just written:
+	 * every object in its attributes that names the attachment by `id` and holds an empty `alt` gets the text,
+	 * and the attributes themselves get an `alt` when they name the attachment and hold none. A block that
+	 * reads its alt text from the tag ignores the extra attribute. WordPress's own blocks read it from the tag
+	 * alone and their comments are never changed, but for Cover, which keeps `alt` in its comment too
+	 * (CORE_WITH_ALT; tried in the block editor of WordPress 7.1).
+	 *
+	 * @param string $content Content with the tags already filled.
+	 * @param int    $id      Attachment id.
+	 * @param string $alt     Alt text.
+	 */
+	/** Blocks of WordPress that keep the alt text of their image in the block comment: Cover, for its image tag. */
+	const CORE_WITH_ALT = array( 'cover', 'core/cover' );
+
+	private static function comments( string $content, int $id, string $alt ): string {
+		if ( false === strpos( $content, '<!-- wp:' ) ) {
+			return $content;
+		}
+		// The block comment grammar core's parser uses (WP_Block_Parser::next_token()).
+		$re = '/<!--\s+(?P<closer>\/)?wp:(?P<namespace>[a-z][a-z0-9_-]*\/)?(?P<name>[a-z][a-z0-9_-]*)\s+(?P<attrs>{(?:(?:[^}]+|}+(?=})|(?!}\s+\/?-->).)*+)?}\s+)?(?P<void>\/)?-->/s';
+		if ( ! preg_match_all( $re, $content, $tokens, PREG_SET_ORDER | PREG_OFFSET_CAPTURE ) ) {
+			return $content;
+		}
+		$stack = array();
+		$spans = array();
+		foreach ( $tokens as $t ) {
+			$name  = (string) $t['namespace'][0] . $t['name'][0];
+			$start = (int) $t[0][1];
+			$end   = $start + strlen( $t[0][0] );
+			if ( '' !== (string) $t['closer'][0] ) {
+				while ( array() !== $stack ) {
+					$open = array_pop( $stack );
+					if ( $open['name'] === $name ) {
+						$open['inner_end'] = $start;
+						$spans[]           = $open;
+						break;
+					}
+				}
+				continue;
+			}
+			if ( '' !== (string) ( $t['void'][0] ?? '' ) ) {
+				continue; // No markup of its own to hold a tag.
+			}
+			$stack[] = array(
+				'name'  => $name,
+				'inner' => $end,
+				'attrs' => isset( $t['attrs'][0] ) && '' !== trim( (string) $t['attrs'][0] ) ? array( (int) $t['attrs'][1], (string) $t['attrs'][0] ) : null,
+			);
+		}
+		$changes = array();
+		foreach ( $spans as $span ) {
+			$core = false === strpos( $span['name'], '/' ) || 0 === strpos( $span['name'], 'core/' );
+			if ( null === $span['attrs'] || ( $core && ! in_array( $span['name'], self::CORE_WITH_ALT, true ) ) ) {
+				continue;
+			}
+			// The block's own markup: what is between its comments, without the blocks inside it.
+			$own = substr( $content, $span['inner'], $span['inner_end'] - $span['inner'] );
+			foreach ( $spans as $child ) {
+				if ( $child !== $span && $child['inner'] > $span['inner'] && $child['inner_end'] < $span['inner_end'] ) {
+					$own = str_replace( substr( $content, $child['inner'], $child['inner_end'] - $child['inner'] ), '', $own );
+				}
+			}
+			$filled = false;
+			$tags   = new \WP_HTML_Tag_Processor( $own );
+			while ( ! $filled && $tags->next_tag( array( 'tag_name' => 'img' ) ) ) {
+				$filled = $alt === $tags->get_attribute( 'alt' ) && self::shows( $tags, $id );
+			}
+			$attrs = $filled ? json_decode( trim( $span['attrs'][1] ) ) : null;
+			if ( ! $attrs instanceof \stdClass || ! self::name_it( $attrs, $id, $alt, true ) ) {
+				continue;
+			}
+			$changes[] = array( $span['attrs'][0], strlen( $span['attrs'][1] ), \Strata\Analysis\ReferenceRemover::block_attrs( $attrs ) . ' ' );
+		}
+		usort(
+			$changes,
+			static function ( $a, $b ) {
+				return $b[0] <=> $a[0];
+			}
+		);
+		foreach ( $changes as $c ) {
+			$content = substr( $content, 0, $c[0] ) . $c[2] . substr( $content, $c[0] + $c[1] );
+		}
+		return $content;
+	}
+
+	/**
+	 * Writes the alt text into block attributes wherever they name the attachment with no text: an object with
+	 * this `id` and an empty `alt`, at any depth, and the attributes themselves when they have this `id` and
+	 * no `alt` at all. Returns whether anything was written.
+	 *
+	 * @param mixed  $value Attributes, or a part of them.
+	 * @param int    $id    Attachment id.
+	 * @param string $alt   Alt text.
+	 * @param bool   $top   Whether this is the attributes themselves.
+	 */
+	private static function name_it( $value, int $id, string $alt, bool $top = false ): bool {
+		$changed = false;
+		if ( $value instanceof \stdClass ) {
+			if ( isset( $value->id ) && is_scalar( $value->id ) && (int) $value->id === $id ) {
+				if ( property_exists( $value, 'alt' ) ) {
+					if ( is_string( $value->alt ) && '' === trim( $value->alt ) ) {
+						$value->alt = $alt;
+						$changed    = true;
+					}
+				} elseif ( $top ) {
+					$value->alt = $alt;
+					$changed    = true;
+				}
+			}
+			foreach ( get_object_vars( $value ) as $inner ) {
+				$changed = self::name_it( $inner, $id, $alt ) || $changed;
+			}
+		} elseif ( is_array( $value ) ) {
+			foreach ( $value as $inner ) {
+				$changed = self::name_it( $inner, $id, $alt ) || $changed;
+			}
+		}
+		return $changed;
 	}
 
 	/**
