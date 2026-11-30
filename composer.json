@@ -1,0 +1,23 @@
+{
+  "name": "strata/strata-site-audit",
+  "description": "Strata: Site Audit for WordPress & Elementor",
+  "type": "wordpress-plugin",
+  "license": "GPL-2.0-or-later",
+  "require": {
+    "php": ">=7.4"
+  },
+  "autoload": {
+    "psr-4": {
+      "Strata\\": "src/"
+    },
+    "classmap": [
+      "lib/php-parser/",
+      "lib/php-css-parser/"
+    ]
+  },
+  "config": {
+    "preferred-install": "source",
+    "sort-packages": true,
+    "platform-check": false
+  }
+}

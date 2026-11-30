@@ -1,0 +1,128 @@
+[
+	{
+		"prefix": "vc_",
+		"plugin": "WPBakery Page Builder",
+		"providers": [
+			"plugin:js_composer/js_composer.php"
+		]
+	},
+	{
+		"prefix": "et_pb_",
+		"plugin": "Divi",
+		"providers": [
+			"theme:Divi",
+			"theme:Extra",
+			"plugin:divi-builder/divi-builder.php"
+		]
+	},
+	{
+		"prefix": "fusion_",
+		"plugin": "Avada",
+		"providers": [
+			"theme:Avada",
+			"plugin:fusion-builder/fusion-builder.php"
+		]
+	},
+	{
+		"prefix": "av_",
+		"plugin": "Enfold",
+		"providers": [
+			"theme:enfold"
+		]
+	},
+	{
+		"prefix": "cs_",
+		"plugin": "Cornerstone",
+		"providers": [
+			"theme:x",
+			"theme:pro",
+			"plugin:cornerstone/cornerstone.php"
+		]
+	},
+	{
+		"prefix": "su_",
+		"plugin": "Shortcodes Ultimate",
+		"providers": [
+			"plugin:shortcodes-ultimate/shortcodes-ultimate.php"
+		]
+	},
+	{
+		"tag": "contact-form-7",
+		"plugin": "Contact Form 7",
+		"providers": [
+			"plugin:contact-form-7/wp-contact-form-7.php"
+		]
+	},
+	{
+		"tag": "rev_slider",
+		"plugin": "Slider Revolution",
+		"providers": [
+			"plugin:revslider/revslider.php"
+		]
+	},
+	{
+		"tag": "gravityform",
+		"plugin": "Gravity Forms",
+		"providers": [
+			"plugin:gravityforms/gravityforms.php"
+		]
+	},
+	{
+		"tag": "wpforms",
+		"plugin": "WPForms",
+		"providers": [
+			"plugin:wpforms-lite/wpforms.php",
+			"plugin:wpforms/wpforms.php"
+		]
+	},
+	{
+		"tag": "ninja_form",
+		"plugin": "Ninja Forms",
+		"providers": [
+			"plugin:ninja-forms/ninja-forms.php"
+		]
+	},
+	{
+		"tag": "layerslider",
+		"plugin": "LayerSlider",
+		"providers": [
+			"plugin:LayerSlider/layerslider.php"
+		]
+	},
+	{
+		"tag": "smartslider3",
+		"plugin": "Smart Slider 3",
+		"providers": [
+			"plugin:smart-slider-3/smart-slider-3.php"
+		]
+	},
+	{
+		"tag": "mc4wp_form",
+		"plugin": "MC4WP",
+		"providers": [
+			"plugin:mailchimp-for-wp/mailchimp-for-wp.php"
+		]
+	},
+	{
+		"tag": "fl_builder_insert_layout",
+		"plugin": "Beaver Builder",
+		"providers": [
+			"plugin:bb-plugin/fl-builder.php",
+			"plugin:beaver-builder-lite-version/fl-builder.php"
+		]
+	},
+	{
+		"tag": "elementor-template",
+		"plugin": "Elementor Pro",
+		"providers": [
+			"plugin:elementor-pro/elementor-pro.php"
+		]
+	},
+	{
+		"prefix": "ux_",
+		"plugin": "Flatsome",
+		"providers": [
+			"theme:flatsome"
+		]
+	}
+]

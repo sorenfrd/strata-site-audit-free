@@ -1,0 +1,1149 @@
+/*
+ * Strata admin styles.
+ *
+ * A calm, precise working tool that sits inside light WordPress admin. Every rule is scoped under the
+ * Strata root, so wp-admin itself is untouched. No build step: tokens are CSS custom properties.
+ *
+ * Design system
+ *
+ * Type      Geist (UI) and Geist Mono (code, paths, addresses), bundled in assets/fonts (SIL OFL),
+ *           latin subset, weights 400 / 500 / 600, font-display: swap, never loaded from a CDN.
+ *           Scale 12 / 13 / 14 / 16 / 20 / 24, plus 44 for the one health number on Overview.
+ *           Body 14 (drawer, dialogs), dense lists and tables 13, meta 12. Line height 1.5 for prose.
+ *           Icons are drawn by Strata (Icon in components/ui.js): a 16px grid, one 1.5px round stroke, shown at
+ *           14, 16 or 20. No icon font.
+ *           Every number is tabular. Headings 600, labels 500, text 400. No uppercase eyebrows.
+ * Color     One cool grey family (gray-0 to gray-950) and one brand teal scale (brand-50 to brand-900,
+ *           #0b6b5d is brand-600 and stays the accent and the focus ring). Severity has its own
+ *           triplets (text, soft background, border): critical red, warning amber, notice slate blue,
+ *           info grey. Severity is always a color plus its text label; Critical is the only filled tag.
+ *           Destructive actions use the danger tokens (the critical red). Every text pair passes WCAG AA.
+ * Shape     One radius rule: controls 6px (buttons, inputs, menus items, code), surfaces 10px (panels,
+ *           drawer edge, dialogs, menus, toasts), tags and chips full pill, marks of 16px and under
+ *           (tick boxes, swatches, the focus outline of a line of text) 4px. A nested shape takes its
+ *           parent's radius minus the inset (segmented track 8px around 6px items).
+ * Elevation Hairline borders first. One soft shadow, tinted toward the ink, for floating layers only
+ *           (drawer, menus, dialogs, toasts). Panels on the page have a border and no shadow.
+ * Spacing   4 / 8 / 12 / 16 / 20 / 24 / 32 / 40 between things. Inside a control or a row the insets may
+ *           take the half steps 2 / 6 / 10 / 14 (a button's 14px sides, a 6px gap to its icon), and a
+ *           list that hangs under a marker is indented by that marker's width. Panels 16 / 20 / 24.
+ * Motion    120ms for hover and press, 200ms ease-out for things that enter (drawer, dialog, menu,
+ *           toast). What leaves is taken off at once. Transform and opacity only. Everything that moves lives in the
+ *           prefers-reduced-motion: no-preference block at the end, so reduced motion means none.
+ * States    Loading is a skeleton shaped like what it stands in for; empty states say why and what to do;
+ *           errors sit where the content would be, with Try again. Focus is a 2px teal ring everywhere.
+ */
+@font-face { font-family: "Strata Geist"; src: url("../fonts/Geist-Regular.woff2") format("woff2"); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: "Strata Geist"; src: url("../fonts/Geist-Medium.woff2") format("woff2"); font-weight: 500; font-style: normal; font-display: swap; }
+@font-face { font-family: "Strata Geist"; src: url("../fonts/Geist-SemiBold.woff2") format("woff2"); font-weight: 600; font-style: normal; font-display: swap; }
+@font-face { font-family: "Strata Geist Mono"; src: url("../fonts/GeistMono-Regular.woff2") format("woff2"); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: "Strata Geist Mono"; src: url("../fonts/GeistMono-Medium.woff2") format("woff2"); font-weight: 500; font-style: normal; font-display: swap; }
+@font-face { font-family: "Strata Geist Mono"; src: url("../fonts/GeistMono-SemiBold.woff2") format("woff2"); font-weight: 600; font-style: normal; font-display: swap; }
+
+.strata {
+	/* Neutrals: one cool grey family. */
+	--s-gray-0: #fff;
+	--s-gray-25: #fafbfb;
+	--s-gray-50: #f6f7f8;
+	--s-gray-100: #eef0f2;
+	--s-gray-150: #e6e9eb;
+	--s-gray-200: #dde1e4;
+	--s-gray-300: #c6ccd1;
+	--s-gray-400: #878f97;
+	--s-gray-500: #6b737b;
+	--s-gray-600: #5b636b;
+	--s-gray-700: #4a525a;
+	--s-gray-800: #2c3238;
+	--s-gray-900: #181c20;
+	--s-gray-950: #101316;
+	/* Brand teal. 600 is the accent. */
+	--s-brand-50: #ecf7f4;
+	--s-brand-100: #d4eee7;
+	--s-brand-200: #a8dbcd;
+	--s-brand-300: #6fd3bd;
+	--s-brand-400: #3ea590;
+	--s-brand-500: #168573;
+	--s-brand-600: #0b6b5d;
+	--s-brand-700: #095649;
+	--s-brand-800: #08463c;
+	--s-brand-900: #063830;
+	/* Severity triplets: text, soft background, border. */
+	--s-critical: #b32d2e;
+	--s-critical-text: #a3292a;
+	--s-critical-soft: #fdf2f2;
+	--s-critical-line: #f0c5c5;
+	--s-critical-hover: #9a2526;
+	--s-critical-on-dark: #f5a3a3;
+	--s-warning: #8a4b00;
+	--s-warning-bar: #c98a1b;
+	--s-warning-soft: #fdf6e9;
+	--s-warning-line: #ecd3a4;
+	--s-notice: #1f5b8c;
+	--s-notice-soft: #eef5fb;
+	--s-notice-line: #bcd2e6;
+	--s-info: #4a525a;
+	/* Semantic roles. Components use these, never the scales above directly where a role exists. */
+	--s-bg: var(--s-gray-100);
+	--s-surface: var(--s-gray-0);
+	--s-surface-2: var(--s-gray-50);
+	--s-surface-3: var(--s-gray-100);
+	--s-hover: var(--s-gray-25);
+	/* The current item of a quiet row of links that sits on the page itself (the sub-nav), and its hover. */
+	--s-fill: var(--s-gray-200);
+	--s-fill-hover: var(--s-gray-150);
+	/* The part of a mask that shows what is under it (only its opacity counts). */
+	--s-mask: #000;
+	--s-on-dark: var(--s-gray-0);
+	--s-line: var(--s-gray-200);
+	--s-line-soft: var(--s-gray-150);
+	--s-line-strong: var(--s-gray-300);
+	--s-control: var(--s-gray-400);
+	/* The fill of a score bar: one grey for every area. */
+	--s-bar: var(--s-gray-600);
+	--s-text: var(--s-gray-900);
+	--s-muted: var(--s-gray-700);
+	--s-faint: var(--s-gray-600);
+	/* Text of a control that is switched off: still readable (5.7:1 on the grey it sits on). The grey fill, the
+	   lighter border and the cursor say that it is off. */
+	--s-disabled: var(--s-gray-600);
+	--s-accent: var(--s-brand-600);
+	--s-accent-hover: var(--s-brand-700);
+	--s-accent-press: var(--s-brand-800);
+	--s-accent-soft: var(--s-brand-50);
+	--s-accent-line: var(--s-brand-200);
+	--s-accent-on-dark: var(--s-brand-300);
+	--s-ok: var(--s-brand-600);
+	--s-danger: var(--s-critical);
+	--s-danger-hover: var(--s-critical-hover);
+	--s-toast: var(--s-gray-900);
+	--s-skeleton: var(--s-gray-100);
+	--s-scrim: rgba(16, 19, 22, 0.36);
+	--s-scrim-strong: rgba(16, 19, 22, 0.5);
+	--s-press: rgba(255, 255, 255, 0.12);
+	/* Shape, elevation, motion. */
+	--s-r-control: 6px;
+	--s-r-surface: 10px;
+	--s-r-track: 8px;
+	--s-r-mark: 4px;
+	--s-r-pill: 999px;
+	--s-radius: var(--s-r-control);
+	--s-shadow-xs: 0 1px 2px rgba(16, 24, 22, 0.06);
+	--s-shadow: 0 1px 2px rgba(16, 24, 22, 0.06), 0 12px 32px -6px rgba(16, 40, 36, 0.18);
+	--s-ring: 0 0 0 2px var(--s-surface), 0 0 0 4px var(--s-accent);
+	--s-dur-fast: 120ms;
+	--s-dur: 200ms;
+	--s-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+	--s-font: "Strata Geist", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+	--s-mono: "Strata Geist Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+	color: var(--s-text);
+	font-family: var(--s-font);
+	font-size: 13px;
+	line-height: 1.5;
+	font-variant-numeric: tabular-nums;
+	-webkit-font-smoothing: antialiased;
+	-moz-osx-font-smoothing: grayscale;
+}
+
+.strata *, .strata *::before, .strata *::after { box-sizing: border-box; }
+.strata button, .strata input, .strata select, .strata textarea { font-family: inherit; }
+.strata h1, .strata h2, .strata h3, .strata h4 { font-family: inherit; color: var(--s-text); }
+.strata-wrap { margin: 0 20px 0 2px; }
+.strata-loading { color: var(--s-muted); padding: 24px 0; }
+.strata a { color: var(--s-accent); text-underline-offset: 3px; text-decoration-thickness: 1px; }
+.strata a:hover { color: var(--s-accent-hover); }
+.strata code, .strata .is-mono { font-family: var(--s-mono); font-size: 12px; background: none; padding: 0; margin: 0; color: inherit; letter-spacing: -0.01em; }
+.strata .is-muted { color: var(--s-muted); }
+.strata .is-faint { color: var(--s-faint); }
+.strata .screen-reader-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+/* Icons: drawn by Strata on a 16px grid with one 1.5px round stroke (components/ui.js, Icon). */
+.strata-icon { flex: none; width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; vertical-align: middle; }
+.strata-icon * { vector-effect: non-scaling-stroke; }
+.strata-icon.is-small { width: 14px; height: 14px; }
+.strata-icon.is-large { width: 20px; height: 20px; }
+
+/* Focus: one teal ring everywhere, replacing the WordPress blue. */
+.strata *:focus { box-shadow: none; }
+.strata *:focus-visible { outline: 2px solid var(--s-accent); outline-offset: 2px; box-shadow: none; }
+.strata-main:focus, .strata-main:focus-visible { outline: none; }
+
+/* Checkboxes and radios in the accent color. */
+.strata input[type="checkbox"], .strata input[type="radio"] { width: 16px; height: 16px; min-width: 16px; border: 1px solid var(--s-control); border-radius: var(--s-r-mark); box-shadow: none; background: var(--s-surface); }
+.strata input[type="radio"] { border-radius: 50%; }
+.strata input[type="checkbox"]:hover, .strata input[type="radio"]:hover { border-color: var(--s-muted); }
+.strata input[type="checkbox"]:checked { background: var(--s-accent); border-color: var(--s-accent); }
+.strata input[type="checkbox"]:checked::before {
+	content: url("data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2020%2020%27%3E%3Cpath%20d%3D%27M14.83%204.89l1.34.94-5.81%208.38H9.02L5.78%209.67l1.34-1.25%202.57%202.4z%27%20fill%3D%27%23ffffff%27%2F%3E%3C%2Fsvg%3E");
+	margin: -2px 0 0 -2px; width: 18px; height: 18px;
+}
+.strata input[type="checkbox"]:indeterminate { background: var(--s-accent); border-color: var(--s-accent); }
+.strata input[type="checkbox"]:indeterminate::before { content: ""; float: none; display: block; width: 8px; height: 2px; margin: 6px auto 0; background: var(--s-surface); }
+.strata input[type="checkbox"]:focus, .strata input[type="radio"]:focus { box-shadow: none; outline: none; }
+.strata input[type="checkbox"]:focus-visible, .strata input[type="radio"]:focus-visible { box-shadow: var(--s-ring); outline: none; }
+.strata input[type="checkbox"]:disabled { background: var(--s-surface-2); border-color: var(--s-line); }
+
+/* Header: brand, scan status, Report, Scan again. */
+.strata-header { display: flex; align-items: center; gap: 24px; min-height: 72px; padding: 16px 0 12px; }
+.strata .strata-brand { font-size: 16px; font-weight: 600; letter-spacing: -0.015em; margin: 0; display: flex; align-items: center; gap: 12px; line-height: 1.2; color: var(--s-text); }
+.strata .strata-brand::before { content: ""; flex: none; width: 32px; height: 32px; border-radius: var(--s-r-control); background: var(--s-accent) url("../brand/icon-128x128.png") center / 32px 32px no-repeat; box-shadow: var(--s-shadow-xs); }
+.strata .strata-brand span { font-size: 13px; font-weight: 400; color: var(--s-faint); letter-spacing: 0; padding-left: 12px; border-left: 1px solid var(--s-line-strong); }
+.strata-scanbar { margin-left: auto; display: flex; align-items: center; gap: 8px; color: var(--s-faint); min-height: 32px; font-size: 13px; }
+.strata-scan-status { margin-right: 8px; }
+.strata-chevron { margin-right: -4px; color: var(--s-faint); }
+.strata-scanbar strong { color: var(--s-text); font-weight: 600; }
+.strata-scanbar[role="status"] { padding: 4px 4px 4px 12px; border: 1px solid var(--s-accent-line); background: var(--s-accent-soft); border-radius: var(--s-r-surface); color: var(--s-text); gap: 8px; }
+.strata-progress-text { display: flex; align-items: center; gap: 8px; font-weight: 500; color: var(--s-text); margin-right: 8px; }
+.strata-spinner { flex: none; width: 14px; height: 14px; border: 2px solid var(--s-accent-line); border-top-color: var(--s-accent); border-radius: 50%; }
+
+/* Navigation: underline tabs, counts as quiet numerals tinted by the worst severity. */
+.strata-nav { display: flex; gap: 4px; border-bottom: 1px solid var(--s-line); margin-bottom: 32px; flex-wrap: wrap; }
+.strata-nav a { position: relative; padding: 10px 12px 12px; color: var(--s-muted); text-decoration: none; font-size: 13px; font-weight: 500; white-space: nowrap; display: flex; align-items: center; gap: 8px; border-radius: var(--s-r-control) var(--s-r-control) 0 0; }
+.strata-nav a::after { content: ""; position: absolute; left: 12px; right: 12px; bottom: -1px; height: 2px; border-radius: 2px 2px 0 0; background: transparent; }
+.strata-nav a:hover { color: var(--s-text); }
+.strata-nav a:hover::after { background: var(--s-line-strong); }
+.strata-nav a[aria-current="page"] { color: var(--s-text); font-weight: 600; }
+.strata-nav a[aria-current="page"]::after { background: var(--s-accent); }
+.strata-nav a:focus-visible { outline-offset: -2px; }
+/* Tab counts: open issues, in the text color of the worst severity among them (the name says each in words). */
+.strata-count { display: inline-flex; align-items: center; justify-content: center; min-width: 20px; height: 18px; padding: 0 6px; border-radius: var(--s-r-pill); font-size: 12px; font-weight: 500; line-height: 1; color: var(--s-faint); background: var(--s-surface-3); }
+.strata-count.is-critical { color: var(--s-critical); background: var(--s-critical-soft); }
+.strata-count.is-warning { color: var(--s-warning); background: var(--s-warning-soft); }
+.strata-count.is-notice { color: var(--s-notice); background: var(--s-notice-soft); }
+
+/* Sub-tabs inside a tab (Assets types; Code, CSS, Conflicts). Links, since each is its own address. */
+.strata-subnav { display: flex; gap: 4px; margin: -12px 0 24px; flex-wrap: wrap; max-width: 100%; }
+.strata-subnav a { display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 12px; border-radius: var(--s-r-control); color: var(--s-muted); font-weight: 500; text-decoration: none; white-space: nowrap; }
+.strata-subnav a:hover { color: var(--s-text); background: var(--s-fill-hover); }
+.strata-subnav a[aria-current="page"] { background: var(--s-fill); color: var(--s-text); font-weight: 600; }
+.strata-subnav a:focus-visible { outline-offset: 0; }
+
+/* Screen scaffolding */
+.strata-screen-head { display: flex; align-items: flex-end; gap: 16px; margin-bottom: 20px; flex-wrap: wrap; }
+.strata .strata-title { font-size: 24px; font-weight: 600; line-height: 1.25; letter-spacing: -0.02em; margin: 0; padding: 0; }
+.strata-lede { color: var(--s-faint); margin: 6px 0 0; max-width: 72ch; font-size: 14px; line-height: 1.5; }
+.strata-screen-head .strata-actions { margin-left: auto; display: flex; gap: 8px; align-items: center; }
+.strata-section { margin: 0 0 32px; }
+.strata-panel { background: var(--s-surface); border: 1px solid var(--s-line); border-radius: var(--s-r-surface); }
+/* Panels do not clip (row menus open past their edge), so their first and last children take the corners. */
+.strata-panel > :first-child { border-top-left-radius: calc(var(--s-r-surface) - 1px); border-top-right-radius: calc(var(--s-r-surface) - 1px); }
+.strata-panel > :last-child { border-bottom-left-radius: calc(var(--s-r-surface) - 1px); border-bottom-right-radius: calc(var(--s-r-surface) - 1px); }
+.strata-section-title + .strata-panel > :first-child { border-top-left-radius: 0; border-top-right-radius: 0; }
+.strata-panel > .strata-list > .strata-row:first-child { border-top-left-radius: inherit; border-top-right-radius: inherit; }
+.strata-panel > .strata-list:first-child > .strata-row:first-child { border-top-left-radius: calc(var(--s-r-surface) - 1px); border-top-right-radius: calc(var(--s-r-surface) - 1px); }
+.strata-panel > .strata-list:last-child > .strata-row:last-child { border-bottom-left-radius: calc(var(--s-r-surface) - 1px); border-bottom-right-radius: calc(var(--s-r-surface) - 1px); }
+.strata-section-title + .strata-panel > .strata-list:first-child > .strata-row:first-child { border-top-left-radius: 0; border-top-right-radius: 0; }
+.strata-panel > .strata-table-wrap { overflow-x: auto; }
+
+/* A section title sits on top of its panel as the panel's header. */
+.strata-section-title { font-size: 16px; font-weight: 600; line-height: 1.4; letter-spacing: -0.01em; margin: 0 0 12px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.strata-section-title small { font-weight: 400; color: var(--s-faint); font-size: 13px; letter-spacing: 0; }
+.strata-section-title + .strata-panel { border-top-left-radius: 0; border-top-right-radius: 0; }
+.strata-section-title:has(+ .strata-panel) { margin: 0; min-height: 52px; padding: 12px 20px; background: var(--s-surface); border: 1px solid var(--s-line); border-bottom-color: var(--s-line-soft); border-radius: var(--s-r-surface) var(--s-r-surface) 0 0; }
+.strata-section-title:has(+ .strata-panel) + .strata-panel { border-top: 0; }
+.strata-section-title .strata-title-action { margin-left: auto; }
+.strata-section-title a.strata-title-action { font-size: 13px; font-weight: 500; text-decoration: none; letter-spacing: 0; }
+.strata-section-title a.strata-title-action:hover { text-decoration: underline; }
+
+/* Buttons: primary (teal), secondary (outlined), quiet (text), link. */
+.strata-btn { appearance: none; display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 32px; padding: 0 14px; border-radius: var(--s-r-control); border: 1px solid var(--s-line-strong); background: var(--s-surface); color: var(--s-text); font: inherit; font-size: 13px; font-weight: 500; line-height: 1; cursor: pointer; white-space: nowrap; text-decoration: none; box-shadow: var(--s-shadow-xs); touch-action: manipulation; }
+.strata a.strata-btn { color: var(--s-text); }
+.strata-btn:hover, .strata a.strata-btn:hover { border-color: var(--s-control); background: var(--s-hover); color: var(--s-text); }
+.strata-btn:active { background: var(--s-surface-3); }
+.strata-btn.is-primary { background: var(--s-accent); border-color: var(--s-accent); color: var(--s-on-dark); }
+.strata-btn.is-primary:hover { background: var(--s-accent-hover); border-color: var(--s-accent-hover); color: var(--s-on-dark); }
+.strata-btn.is-primary:active { background: var(--s-accent-press); border-color: var(--s-accent-press); }
+.strata-btn.is-small { height: 28px; padding: 0 10px; font-size: 12px; }
+.strata-btn.is-quiet { border-color: transparent; background: transparent; color: var(--s-muted); box-shadow: none; }
+.strata-btn.is-quiet:hover { background: var(--s-surface-3); border-color: transparent; color: var(--s-text); }
+.strata-btn.is-link { border-color: transparent; background: transparent; color: var(--s-accent); padding: 0 4px; height: auto; box-shadow: none; }
+.strata-btn.is-link:hover { text-decoration: underline; text-underline-offset: 3px; background: transparent; border-color: transparent; color: var(--s-accent-hover); }
+.strata-btn.is-link:active { background: transparent; }
+.strata-btn.is-link.is-small { height: 28px; padding: 0 4px; font-size: 13px; }
+.strata-btn.is-danger { color: var(--s-critical-text); }
+.strata-btn.is-danger:hover { border-color: var(--s-critical-line); background: var(--s-critical-soft); color: var(--s-critical-text); }
+.strata-btn[disabled], .strata-btn[disabled]:hover, .strata-btn.is-primary[disabled], .strata-btn[aria-disabled="true"], .strata-btn[aria-disabled="true"]:hover, .strata-btn.is-primary[aria-disabled="true"] { background: var(--s-surface-2); border-color: var(--s-line); color: var(--s-disabled); cursor: not-allowed; box-shadow: none; }
+.strata-btn.is-quiet[disabled], .strata-btn.is-link[disabled], .strata-btn.is-quiet[aria-disabled="true"], .strata-btn.is-link[aria-disabled="true"] { background: transparent; border-color: transparent; }
+.strata-icon-btn, .strata-btn.strata-icon-btn { width: 32px; height: 32px; padding: 0; }
+/* Destructive confirms: the button that removes is red, in dialogs and in the in-place questions. */
+.strata-modal-foot .strata-btn.is-primary, .strata-trash-confirm .strata-btn.is-primary, .strata-bulk-ask .strata-btn.is-primary, .strata-confirm .strata-btn.is-primary { background: var(--s-danger); border-color: var(--s-danger); color: var(--s-on-dark); }
+.strata-modal-foot .strata-btn.is-primary:hover, .strata-trash-confirm .strata-btn.is-primary:hover, .strata-bulk-ask .strata-btn.is-primary:hover, .strata-confirm .strata-btn.is-primary:hover { background: var(--s-danger-hover); border-color: var(--s-danger-hover); }
+.strata-modal-foot .strata-btn.is-primary[disabled], .strata-trash-confirm .strata-btn.is-primary[disabled], .strata-bulk-ask .strata-btn.is-primary[disabled], .strata-confirm .strata-btn.is-primary[disabled], .strata-modal-foot .strata-btn.is-primary[aria-disabled="true"], .strata-trash-confirm .strata-btn.is-primary[aria-disabled="true"], .strata-bulk-ask .strata-btn.is-primary[aria-disabled="true"], .strata-confirm .strata-btn.is-primary[aria-disabled="true"] { background: var(--s-surface-2); border-color: var(--s-line); color: var(--s-disabled); }
+
+/* Severity: color plus label, a pill. Critical is the only filled tag. */
+.strata-sev { display: inline-flex; align-items: center; height: 22px; padding: 0 8px; border: 1px solid; border-radius: var(--s-r-pill); font-size: 12px; font-weight: 600; line-height: 1; white-space: nowrap; letter-spacing: 0.005em; }
+.strata-sev--critical { background: var(--s-critical); border-color: var(--s-critical); color: var(--s-on-dark); }
+.strata-sev--warning { background: var(--s-warning-soft); border-color: var(--s-warning-line); color: var(--s-warning); }
+.strata-sev--notice { background: var(--s-notice-soft); border-color: var(--s-notice-line); color: var(--s-notice); }
+.strata-sev--info { background: var(--s-surface); border-color: var(--s-line); color: var(--s-info); }
+
+/* Neutral tags. "Off" reads as plain text, not as a control. */
+.strata-tag { display: inline-flex; align-items: center; height: 22px; padding: 0 8px; border: 1px solid var(--s-line); border-radius: var(--s-r-pill); font-size: 12px; font-weight: 500; line-height: 1; background: var(--s-surface-2); color: var(--s-muted); white-space: nowrap; vertical-align: middle; }
+.strata-tag.is-accent { background: var(--s-accent-soft); border-color: var(--s-accent-line); color: var(--s-accent-hover); font-weight: 600; }
+.strata-tag.is-off { background: transparent; border-color: transparent; padding: 0; height: auto; color: var(--s-faint); font-weight: 400; }
+.strata-tag.is-bad { background: var(--s-critical-soft); border-color: var(--s-critical-line); color: var(--s-critical-text); }
+
+/* Site health on Overview: the one number, its grade and sentence, beside one row per area with a thin bar. */
+.strata-health { display: grid; grid-template-columns: minmax(260px, 340px) minmax(0, 1fr); overflow: clip; }
+.strata-health-overall { display: flex; flex-direction: column; justify-content: center; gap: 8px; padding: 24px; border-right: 1px solid var(--s-line-soft); background: var(--s-hover); }
+.strata .strata-health-label { font-size: 13px; font-weight: 500; line-height: 1.4; color: var(--s-faint); margin: 0; padding: 0; }
+.strata-health-value { display: flex; align-items: baseline; gap: 12px; }
+.strata-health-value b { font-size: 44px; font-weight: 600; line-height: 1; letter-spacing: -0.04em; }
+.strata-health-value .strata-score-grade { font-size: 13px; }
+.strata .strata-health-sentence { margin: 4px 0 0; font-size: 14px; line-height: 1.5; color: var(--s-text); max-width: 36ch; }
+.strata-scores { display: grid; align-content: stretch; }
+.strata .strata-score { display: grid; grid-template-columns: 112px 36px minmax(80px, 160px) 128px minmax(0, 1fr) 16px; gap: 16px; align-items: center; min-height: 52px; padding: 8px 20px 8px 24px; border-top: 1px solid var(--s-line-soft); text-decoration: none; color: var(--s-text); }
+.strata-score:first-child { border-top: 0; }
+.strata .strata-score:hover { background: var(--s-hover); color: var(--s-text); }
+.strata .strata-score:focus-visible { outline-offset: -2px; }
+.strata-score-label { font-weight: 500; font-size: 14px; }
+.strata-score-value { text-align: right; }
+.strata-score-value b { font-size: 16px; font-weight: 600; letter-spacing: -0.01em; }
+.strata-score-grade { font-size: 12px; font-weight: 600; white-space: nowrap; }
+.strata-score-grade.is-good { color: var(--s-ok); }
+.strata-score-grade.is-fair { color: var(--s-warning); }
+.strata-score-grade.is-poor { color: var(--s-critical-text); }
+.strata-score-grade.is-none { color: var(--s-faint); font-weight: 500; }
+/* The bar is decoration for the eye, in one quiet color; the grade beside it says how the area stands, in words and in color. */
+.strata-score-bar { position: relative; display: block; height: 4px; border-radius: var(--s-r-pill); background: var(--s-surface-3); overflow: hidden; }
+.strata-score-bar i { position: absolute; inset: 0 auto 0 0; border-radius: inherit; background: var(--s-bar); }
+.strata-score-bar.is-overall { height: 6px; margin: 6px 0 4px; max-width: 240px; }
+.strata-score-counts { font-size: 12px; color: var(--s-faint); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.strata-score .strata-icon { color: var(--s-gray-400); }
+/* An area that shows older results says so on a line of its own under the row, in muted text. */
+.strata .strata-score.is-stale { row-gap: 0; padding-top: 12px; padding-bottom: 12px; }
+.strata-score-stale { grid-column: 1 / -2; font-size: 12px; color: var(--s-muted); }
+.strata .strata-score:hover .strata-icon { color: var(--s-accent); }
+
+/* Audit areas */
+.strata-areas { overflow: clip; }
+.strata-areas-head { display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: 16px; align-items: center; padding: 10px 20px; border-bottom: 1px solid var(--s-line-soft); font-size: 12px; color: var(--s-faint); background: var(--s-hover); }
+.strata-areas-head label { cursor: pointer; }
+.strata-area { display: grid; grid-template-columns: 28px minmax(0, 1fr) 168px 200px 72px; gap: 16px; align-items: center; min-height: 52px; padding: 12px 20px; border-top: 1px solid var(--s-line-soft); }
+.strata-area:first-child, .strata-areas-head + .strata-area, .strata-area-group > .strata-area:first-child { border-top: 0; }
+.strata-area-check { display: flex; align-items: center; justify-content: center; min-width: 28px; min-height: 28px; margin: -4px 0; cursor: pointer; }
+/* Rows grouped under the health score they count toward: a quiet title, the rows, a hairline between groups. */
+.strata-area-group + .strata-area-group { border-top: 1px solid var(--s-line); }
+.strata-area-group-title { margin: 0; padding: 12px 20px 4px; font-size: 12px; font-weight: 600; color: var(--s-faint); }
+.strata-area-group-title + .strata-area { border-top: 0; }
+.strata-area-check input { margin: 0; }
+.strata-area-main { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.strata-area-name { flex: none; font-weight: 600; font-size: 14px; }
+.strata-area-desc { min-width: 0; max-width: 72ch; color: var(--s-faint); font-size: 13px; line-height: 20px; text-wrap: pretty; }
+.strata-area-last { font-size: 12px; color: var(--s-faint); }
+.strata-area-never { color: var(--s-faint); }
+.strata-area-issues { font-size: 12px; color: var(--s-faint); }
+.strata-area-issues.is-critical { color: var(--s-critical-text); font-weight: 600; }
+.strata-area-issues.is-warning { color: var(--s-warning); font-weight: 600; }
+.strata-area-issues.is-notice { color: var(--s-notice); font-weight: 500; }
+.strata-area-action { display: flex; justify-content: flex-end; }
+/* An area whose last scan could not finish: one line under its date, to the row's right edge. */
+.strata-area.is-stale { row-gap: 0; padding-top: 12px; padding-bottom: 12px; }
+.strata-area-stale { grid-column: 3 / -1; font-size: 12px; color: var(--s-warning); }
+.strata-areas-foot { padding: 12px 20px; border-top: 1px solid var(--s-line-soft); font-size: 12px; color: var(--s-faint); }
+.strata-areas-foot .strata-pro-note { font-size: 12px; }
+@media (max-width: 1180px) {
+	.strata-area { grid-template-columns: 28px minmax(0, 1fr) 136px 168px 72px; gap: 12px; }
+}
+/* Where a pointer can hover, the Scan button of a row waits until the row is pointed at or holds the focus.
+   The tick boxes and Scan selected are always there; a screen that cannot hover, or is pressed with a finger,
+   shows every button. */
+@media (hover: hover) and (pointer: fine) {
+	.strata-area-action { opacity: 0; }
+	.strata-area:hover .strata-area-action, .strata-area:focus-within .strata-area-action { opacity: 1; }
+}
+
+/* What was read: a disclosure under Audit areas. */
+.strata-sources { margin-top: 12px; }
+.strata-sources > summary { display: inline-flex; align-items: center; gap: 6px; padding: 6px 8px 6px 4px; margin-left: -4px; list-style: none; cursor: pointer; color: var(--s-muted); font-weight: 500; border-radius: var(--s-r-control); }
+.strata-sources > summary::-webkit-details-marker { display: none; }
+.strata-sources > summary:hover { color: var(--s-text); background: var(--s-press); }
+.strata-sources[open] > summary .strata-icon { transform: rotate(90deg); }
+.strata-sources-body { margin-top: 8px; background: var(--s-surface); border: 1px solid var(--s-line); border-radius: var(--s-r-surface); overflow: clip; }
+.strata-sources .strata-kv { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.strata-sources .strata-kv li:nth-child(2) { border-top: 0; }
+.strata-sources .strata-kv li:nth-child(odd) { border-right: 1px solid var(--s-line-soft); }
+@media (max-width: 782px) {
+	.strata-area { grid-template-columns: 28px minmax(0, 1fr) auto; grid-template-areas: "check main action" "check last last" "check issues issues"; row-gap: 2px; padding: 12px 16px; }
+	.strata-area > .strata-area-check { grid-area: check; align-self: start; margin-top: 2px; }
+	.strata-area-main { grid-area: main; }
+	.strata-area-desc { display: none; }
+	.strata-area-action { opacity: 1; }
+	.strata-area-last { grid-area: last; }
+	.strata-area-issues { grid-area: issues; }
+	.strata-area-action { grid-area: action; }
+	.strata-area.is-stale { grid-template-areas: "check main action" "check last last" "check stale stale" "check issues issues"; row-gap: 2px; }
+	.strata-area-stale { grid-area: stale; }
+	.strata-areas-head, .strata-areas-foot { padding-left: 16px; padding-right: 16px; }
+}
+
+/* Issue rows: severity, title, one-line action, a meta row; the fix and the menu on the right. */
+.strata-list { list-style: none; margin: 0; padding: 0; }
+.strata-list > li, .strata-kv > li, .strata-where > li, .strata-usages > li, .strata-pro-list > li, .strata-toast-details > li { margin-bottom: 0; }
+.strata-row { position: relative; display: grid; grid-template-columns: 84px minmax(0, 1fr) auto 32px; grid-template-areas: "sev main act menu"; gap: 16px; align-items: center; min-height: 68px; padding: 14px 12px 14px 20px; border-top: 1px solid var(--s-line-soft); cursor: pointer; }
+.strata-row:first-child { border-top: 0; }
+.strata-row:hover { background: var(--s-hover); }
+.strata-row:focus-visible { outline-offset: -2px; }
+.strata-row.is-open { background: var(--s-accent-soft); }
+.strata-row-sev { grid-area: sev; align-self: start; padding-top: 1px; }
+.strata-row-main { grid-area: main; min-width: 0; }
+.strata-row-title { font-size: 14px; line-height: 22px; font-weight: 500; color: var(--s-text); overflow-wrap: anywhere; letter-spacing: -0.005em; }
+/* Row titles and name cells are real buttons for the keyboard; visually they stay text. */
+button.strata-row-title, .strata-cell-btn { appearance: none; background: none; border: 0; padding: 0; margin: 0; font: inherit; color: inherit; text-align: left; cursor: pointer; }
+button.strata-row-title { font-weight: 500; }
+.strata-row:hover button.strata-row-title { color: var(--s-gray-950); }
+button.strata-row-title:focus-visible, .strata-cell-btn:focus-visible { outline: 2px solid var(--s-accent); outline-offset: 2px; border-radius: var(--s-r-mark); }
+.strata-tabpanel:focus { outline: none; }
+.strata-row-rec { color: var(--s-muted); font-size: 13px; line-height: 20px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.strata-row-sub { display: flex; gap: 6px 16px; color: var(--s-faint); font-size: 12px; line-height: 18px; margin-top: 4px; min-width: 0; }
+.strata-row-sub code { font-size: 12px; }
+.strata-row-loc { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.strata-row-reach { flex: none; white-space: nowrap; }
+/* Confidence: a dot and a word (its meaning is the tooltip and the drawer sentence). Teal when seen on the live
+   site, grey when read from stored data, a ring when it could not be checked. A hairline parts it from the place. */
+.strata-conf { flex: none; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; font-size: 12px; font-weight: 500; color: var(--s-muted); cursor: help; }
+.strata-conf::before { content: ""; flex: none; box-sizing: border-box; width: 6px; height: 6px; border-radius: var(--s-r-pill); background: var(--s-control); }
+.strata-conf--confirmed::before { background: var(--s-accent); }
+.strata-conf--unverified::before { background: transparent; border: 1.5px solid var(--s-control); }
+.strata-row-sub > .strata-conf:not(:last-child) { padding-right: 12px; margin-right: -4px; border-right: 1px solid var(--s-line); }
+.strata-drawer-head .strata-conf { margin-left: 4px; }
+.strata-conf-line { grid-column: 1 / -1; margin: -4px 0 0; font-size: 13px; line-height: 1.5; color: var(--s-muted); max-width: 64ch; }
+.strata-row-action { grid-area: act; display: flex; justify-content: flex-end; }
+.strata-row > .strata-menu-wrap { grid-area: menu; }
+.strata-row.is-muted .strata-row-title { color: var(--s-muted); }
+.strata-row > .strata-menu-wrap .strata-icon-btn { color: var(--s-faint); }
+.strata-row:hover > .strata-menu-wrap .strata-icon-btn { color: var(--s-text); }
+
+/* Filter bar */
+.strata-filters { display: flex; gap: 8px; align-items: center; padding: 12px 16px; border-bottom: 1px solid var(--s-line-soft); flex-wrap: wrap; background: var(--s-surface); }
+.strata-filters .strata-spacer { flex: 1; }
+.strata-filters > label:not(.screen-reader-text) { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; }
+.strata-filter-label { color: var(--s-muted); font-size: 12px; font-weight: 500; }
+/* Segmented control: a quiet track, the chosen option lifted. */
+.strata-seg { display: inline-flex; gap: 2px; padding: 2px; border: 1px solid var(--s-line-soft); border-radius: var(--s-r-track); background: var(--s-surface-3); flex-wrap: wrap; }
+.strata-seg button { appearance: none; border: 0; border-radius: var(--s-r-control); background: transparent; height: 28px; padding: 0 12px; font: inherit; font-size: 13px; font-weight: 500; color: var(--s-muted); cursor: pointer; display: inline-flex; gap: 6px; align-items: center; }
+.strata-seg button:hover { color: var(--s-text); background: var(--s-press); }
+.strata-seg button[aria-pressed="true"] { background: var(--s-surface); color: var(--s-text); font-weight: 600; box-shadow: 0 0 0 1px var(--s-line), var(--s-shadow-xs); }
+.strata-seg button:focus-visible { outline-offset: 0; }
+.strata-seg button b { font-weight: 500; color: var(--s-faint); }
+.strata-seg button[aria-pressed="true"] b { color: var(--s-muted); }
+
+/* Area chips on Issues: one scope at a time, above the list. */
+.strata-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+.strata-chips button { appearance: none; display: inline-flex; align-items: center; gap: 8px; height: 32px; padding: 0 8px 0 14px; border: 1px solid var(--s-line); border-radius: var(--s-r-pill); background: var(--s-surface); font: inherit; font-size: 13px; font-weight: 500; color: var(--s-muted); cursor: pointer; box-shadow: var(--s-shadow-xs); }
+.strata-chips button:not(:has(b)) { padding-right: 14px; }
+.strata-chips button:hover { color: var(--s-text); border-color: var(--s-line-strong); }
+.strata-chips button[aria-pressed="true"] { background: var(--s-gray-900); border-color: var(--s-gray-900); color: var(--s-on-dark); font-weight: 500; }
+.strata-chips button b { display: inline-flex; align-items: center; justify-content: center; min-width: 20px; height: 20px; padding: 0 6px; border-radius: var(--s-r-pill); background: var(--s-surface-3); font-size: 12px; font-weight: 500; color: var(--s-muted); }
+.strata-chips button[aria-pressed="true"] b { background: var(--s-press); color: var(--s-on-dark); }
+
+/* Inputs: one 32px height for every control. */
+.strata .strata-input, .strata select.strata-input, .strata textarea.strata-input, .strata input.strata-input { height: 32px; min-height: 32px; line-height: 30px; border: 1px solid var(--s-control); border-radius: var(--s-r-control); padding: 0 10px; font: inherit; font-size: 13px; color: var(--s-text); background-color: var(--s-surface); box-shadow: var(--s-shadow-xs); }
+.strata .strata-input { border-color: var(--s-control); }
+.strata select.strata-input { padding-right: 28px; background-position: right 8px top 55%; }
+.strata textarea.strata-input { height: auto; line-height: 1.6; padding: 8px 10px; font-family: var(--s-mono); font-size: 12px; }
+.strata .strata-input::placeholder { color: var(--s-faint); opacity: 1; }
+.strata .strata-input:hover { border-color: var(--s-muted); }
+.strata .strata-input:focus { border-color: var(--s-accent); box-shadow: 0 0 0 3px var(--s-accent-soft), 0 0 0 1px var(--s-accent); outline: none; }
+.strata .strata-input[disabled], .strata .strata-input[disabled]:hover { background-color: var(--s-surface-2); border-color: var(--s-line-strong); color: var(--s-disabled); cursor: not-allowed; box-shadow: none; opacity: 1; }
+.strata-search { width: 240px; }
+.strata input[type="search"].strata-input { padding-left: 32px; background: var(--s-surface) url("data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2016%2016%27%20fill%3D%27none%27%20stroke%3D%27%235b636b%27%20stroke-width%3D%271.5%27%3E%3Ccircle%20cx%3D%277%27%20cy%3D%277%27%20r%3D%274.75%27%2F%3E%3Cpath%20d%3D%27M10.5%2010.5L14%2014%27%20stroke-linecap%3D%27round%27%2F%3E%3C%2Fsvg%3E") 10px 50% / 14px 14px no-repeat; }
+
+/* Tabs inside screens: the quiet row of the sub-nav, ARIA tabs underneath. */
+.strata-tabs { display: flex; gap: 4px; margin: 0 0 16px; flex-wrap: wrap; max-width: 100%; }
+/* The tabs that lead a screen sit where the sub-nav of Assets and Code sits: under the main nav, over the title. */
+.strata-tabs.is-lead { margin: -12px 0 24px; }
+.strata-tabs button { appearance: none; border: 0; background: transparent; border-radius: var(--s-r-control); height: 30px; padding: 0 12px; font: inherit; font-size: 13px; font-weight: 500; color: var(--s-muted); cursor: pointer; display: inline-flex; gap: 6px; align-items: center; white-space: nowrap; }
+.strata-tabs button:hover { color: var(--s-text); background: var(--s-fill-hover); }
+.strata-tabs button[aria-selected="true"] { background: var(--s-fill); color: var(--s-text); font-weight: 600; }
+.strata-tabs button:focus-visible { outline-offset: 0; }
+.strata-tabs button span { font-size: 12px; color: var(--s-faint); font-weight: 500; }
+
+/* Tables */
+.strata-table { width: 100%; border-collapse: collapse; }
+.strata-table th { text-align: left; font-weight: 500; font-size: 12px; color: var(--s-faint); padding: 10px 16px; border-bottom: 1px solid var(--s-line-soft); background: var(--s-hover); white-space: nowrap; }
+.strata-table th:first-child, .strata-table td:first-child { padding-left: 20px; }
+.strata-table th:last-child, .strata-table td:last-child { padding-right: 20px; }
+.strata-table th button { appearance: none; border: 0; background: none; padding: 0; font: inherit; color: inherit; cursor: pointer; display: inline-flex; gap: 4px; align-items: center; }
+.strata-table th button:hover { color: var(--s-text); }
+.strata-table td { padding: 12px 16px; border-top: 1px solid var(--s-line-soft); vertical-align: middle; overflow-wrap: anywhere; }
+.strata-table tr:first-child td { border-top: 0; }
+.strata-table tbody tr:hover td { background: var(--s-hover); }
+.strata-table tbody tr.is-clickable { cursor: pointer; }
+.strata-table tbody tr.is-clickable:focus-visible { outline-offset: -2px; }
+.strata-table .is-num { text-align: right; width: 1%; white-space: nowrap; }
+.strata-table .is-shrink { width: 1%; white-space: nowrap; }
+.strata-table .strata-subrow td, .strata-table tbody .strata-subrow:hover td { background: var(--s-surface-2); padding: 0; border-top: 1px solid var(--s-line-soft); }
+.strata-table code { font-size: 12px; }
+.strata-cell-name { font-weight: 500; color: var(--s-text); }
+.strata-cell-sub { display: block; color: var(--s-faint); font-size: 12px; margin-top: 2px; }
+.strata-cell-tags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+.strata-disclose { display: inline-flex; align-items: center; gap: 8px; }
+.strata-disclose .strata-icon { color: var(--s-faint); }
+tr[aria-expanded="true"] .strata-disclose .strata-icon, .strata-disclose[aria-expanded="true"] .strata-icon { transform: rotate(90deg); color: var(--s-text); }
+.strata-usages { margin: 0; padding: 8px 20px 12px 42px; list-style: none; }
+.strata-usages li { display: flex; gap: 12px; align-items: center; padding: 8px 0; border-top: 1px solid var(--s-line-soft); }
+.strata-usages li:first-child { border-top: 0; }
+.strata-usages li > span:first-child { margin-right: auto; min-width: 0; overflow-wrap: anywhere; }
+.strata-usages li a { text-decoration: none; font-weight: 500; }
+.strata-usages li a:hover { text-decoration: underline; }
+.strata-table-wrap { overflow-x: auto; }
+/* Long addresses wrap at any character (they have no spaces), so a table fits its panel; three lines at most,
+   the full address in the title and the copy button. */
+.strata-url-cell { display: flex; align-items: center; gap: 4px; min-width: 0; }
+.strata-url { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; min-width: 0; font-family: var(--s-mono); font-size: 12px; letter-spacing: -0.01em; }
+.strata-copy { appearance: none; flex: none; display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; padding: 0; border: 0; border-radius: var(--s-r-control); background: none; color: var(--s-faint); cursor: pointer; opacity: 0; }
+.strata-table tr:hover .strata-copy, .strata-copy:focus-visible { opacity: 1; }
+.strata-copy:hover { color: var(--s-text); background: var(--s-surface-3); }
+.strata-copy:focus-visible { outline: 2px solid var(--s-accent); outline-offset: 1px; }
+@media (hover: none) { .strata-copy { opacity: 1; } }
+@media (max-width: 600px) {
+	.strata-table th, .strata-table td { padding-left: 6px; padding-right: 6px; }
+	.strata-table th:first-child, .strata-table td:first-child { padding-left: 12px; }
+	.strata-table th:last-child, .strata-table td:last-child { padding-right: 12px; }
+	.strata-table th { white-space: normal; }
+	.strata-usages { padding: 8px 12px 12px 30px; }
+}
+.strata-swatch { display: inline-block; width: 14px; height: 14px; border-radius: var(--s-r-mark); box-shadow: inset 0 0 0 1px rgba(16, 19, 22, 0.16); vertical-align: -2px; margin-right: 8px; }
+.strata-status-bad { color: var(--s-critical-text); font-weight: 600; }
+.strata-status-warn { color: var(--s-warning); font-weight: 600; }
+.strata-status-word { font-weight: 400; margin-left: 4px; }
+
+/* Pagination */
+.strata-pager { display: flex; gap: 8px; align-items: center; justify-content: flex-end; padding: 10px 16px 10px 20px; border-top: 1px solid var(--s-line-soft); color: var(--s-faint); font-size: 12px; background: var(--s-hover); }
+.strata-pager > span:first-child { margin-right: auto; }
+.strata-pager > span:not(:first-child) { padding: 0 4px; color: var(--s-muted); }
+
+/* Empty, loading and error states */
+.strata-empty { padding: 40px 24px; color: var(--s-faint); max-width: 560px; margin: 0 auto; text-align: center; display: flex; flex-direction: column; align-items: center; }
+.strata-empty .strata-empty-title { font-size: 16px; color: var(--s-text); margin: 0 0 6px; font-weight: 600; line-height: 1.4; letter-spacing: -0.01em; }
+.strata-empty p { margin: 0; max-width: 56ch; font-size: 13px; line-height: 1.55; }
+.strata-empty p + .strata-btn, .strata-empty .strata-empty-title + .strata-btn { margin-top: 16px; }
+.strata-skeleton { padding: 4px 0; }
+.strata-skel-row { display: grid; grid-template-columns: 84px minmax(0, 1fr); gap: 16px; align-items: center; min-height: 68px; padding: 16px 20px; border-top: 1px solid var(--s-line-soft); }
+.strata-skel-row:first-child { border-top: 0; }
+.strata-skel-row i { display: block; height: 10px; border-radius: var(--s-r-pill); background: var(--s-skeleton); }
+.strata-skel-row i:first-child { height: 22px; width: 64px; }
+.strata-skel-row span { display: grid; gap: 8px; }
+.strata-skel-row span i:first-child { height: 12px; width: 82%; }
+.strata-skel-row span i:last-child { width: 32%; height: 8px; }
+.strata-skel-row:nth-child(2n) span i:first-child { width: 70%; }
+.strata-skel-row:nth-child(3n) span i:first-child { width: 58%; }
+.strata-error { display: flex; align-items: center; gap: 16px; padding: 12px 12px 12px 16px; color: var(--s-text); background: var(--s-critical-soft); border: 1px solid var(--s-critical-line); border-radius: var(--s-r-surface); }
+.strata-error > .strata-icon { color: var(--s-critical); }
+.strata-error-text { flex: 1; min-width: 0; }
+.strata-error-text b { display: block; color: var(--s-critical-text); font-weight: 600; }
+.strata-panel > .strata-error, .strata-panel-error .strata-error { margin: 16px; }
+.strata-notice-line { padding: 12px 16px; background: var(--s-warning-soft); border: 1px solid var(--s-warning-line); color: var(--s-warning); border-radius: var(--s-r-surface); margin-bottom: 16px; }
+/* Above a list: which of its areas show older results (StaleNote). One short line per area. */
+.strata-stale-note { font-size: 13px; }
+.strata .strata-stale-note p { margin: 0; }
+.strata .strata-stale-note p + p { margin-top: 4px; }
+
+/* Key-value lists */
+.strata-kv { list-style: none; margin: 0; padding: 0; }
+.strata-kv li { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 10px 20px; border-top: 1px solid var(--s-line-soft); }
+.strata-kv li:first-child { border-top: 0; }
+.strata-kv .is-ok { color: var(--s-faint); font-size: 12px; }
+.strata-kv .is-bad { color: var(--s-critical-text); font-weight: 600; font-size: 12px; text-align: right; white-space: nowrap; }
+.strata-kv .is-skipped { color: var(--s-warning); font-weight: 600; font-size: 12px; white-space: nowrap; }
+.strata-kv-reason { display: block; color: var(--s-faint); font-size: 12px; margin-top: 2px; }
+.strata-side-note { padding: 12px 20px; color: var(--s-faint); font-size: 12px; border-top: 1px solid var(--s-line-soft); background: var(--s-hover); }
+.strata-kv:empty + .strata-side-note, .strata-side-note:only-child { border-top: 0; }
+
+/* Menu */
+.strata-menu-wrap { position: relative; }
+.strata-menu { position: absolute; right: 0; top: calc(100% + 6px); z-index: 30; min-width: 208px; background: var(--s-surface); border: 1px solid var(--s-line); border-radius: var(--s-r-surface); box-shadow: var(--s-shadow); padding: 4px; transform-origin: top right; }
+.strata-menu button { display: block; width: 100%; text-align: left; appearance: none; border: 0; background: none; padding: 8px 10px; border-radius: var(--s-r-control); font: inherit; font-size: 13px; color: var(--s-text); cursor: pointer; }
+.strata-menu button:hover, .strata-menu button:focus-visible { background: var(--s-surface-3); outline: none; }
+/* An item whose request is running: the busy look of a quiet button. It stays in the arrow-key order, so focus still marks it. */
+.strata-menu button[aria-disabled="true"] { color: var(--s-disabled); cursor: not-allowed; }
+.strata-menu button[aria-disabled="true"]:hover:not(:focus-visible) { background: none; }
+.strata-menu button[role="menuitemcheckbox"] { display: flex; align-items: center; gap: 6px; padding-left: 6px; }
+.strata-menu-check { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; color: var(--s-accent); }
+.strata-menu-sep { height: 1px; margin: 4px 6px; background: var(--s-line-soft); }
+.strata-menu-note { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 10px; color: var(--s-faint); cursor: default; border-radius: var(--s-r-control); }
+.strata a.strata-menu-note { cursor: pointer; text-decoration: none; color: var(--s-muted); }
+.strata a.strata-menu-note:hover, .strata a.strata-menu-note:focus-visible { color: var(--s-text); background: var(--s-surface-3); outline: none; }
+.strata-menu-note .strata-tag { height: 20px; padding: 0 8px; }
+.strata-pro-note { margin: 0; color: var(--s-faint); }
+.strata-pro-list + .strata-pro-note { margin: 0; padding: 12px 24px 16px; border-top: 1px solid var(--s-line-soft); }
+.strata-pro-link { color: var(--s-accent); font-weight: 600; text-decoration: none; }
+.strata-pro-link:hover, .strata-pro-link:focus-visible { text-decoration: underline; }
+
+/* Drawer: attached to the right edge (so it has no radius), a fixed head and a sticky footer. */
+.strata-drawer-backdrop { position: fixed; inset: 32px 0 0 0; background: var(--s-scrim); z-index: 9990; }
+.strata-drawer { position: fixed; top: 32px; right: 0; bottom: 0; width: min(640px, 100vw); background: var(--s-surface); border-left: 1px solid var(--s-line); box-shadow: var(--s-shadow); z-index: 9991; display: flex; flex-direction: column; }
+.strata-drawer-head { padding: 20px 20px 20px 24px; border-bottom: 1px solid var(--s-line-soft); display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px 12px; align-items: start; }
+.strata-drawer-head > div:first-child { display: flex; gap: 8px; align-items: center; min-height: 32px; }
+.strata-drawer-head h2 { font-size: 20px; font-weight: 600; letter-spacing: -0.02em; margin: 0; line-height: 1.35; grid-column: 1 / -1; overflow-wrap: anywhere; padding-right: 8px; text-wrap: balance; }
+.strata-drawer-head h2:focus { outline: none; }
+.strata-drawer-body { padding: 4px 24px 40px; overflow-y: auto; flex: 1; font-size: 14px; overscroll-behavior: contain; }
+.strata-drawer-body h3 { font-size: 13px; font-weight: 600; color: var(--s-text); margin: 24px 0 8px; letter-spacing: 0; }
+.strata-drawer-body h3:first-child { margin-top: 24px; }
+.strata-drawer-body > p, .strata-drawer-body > div > p { margin: 0 0 8px; }
+.strata-drawer-body > p:last-child { margin-top: 16px; }
+.strata-drawer-body code { font-size: 13px; }
+.strata-drawer-foot { padding: 12px 24px; border-top: 1px solid var(--s-line-soft); display: flex; gap: 8px; align-items: center; background: var(--s-surface); flex-wrap: wrap; }
+.strata-drawer-foot .is-quiet { margin-left: auto; }
+.strata-explain { margin: 0; color: var(--s-text); max-width: 64ch; font-size: 14px; line-height: 1.6; }
+.strata-fixbox { margin-top: 12px; padding: 16px; border: 1px solid var(--s-line); border-radius: var(--s-r-surface); background: var(--s-surface-2); }
+.strata-fixbox > p { margin: 0 0 12px; font-size: 13px; line-height: 1.55; color: var(--s-muted); max-width: 64ch; }
+.strata-drawer-body .strata-fixbox h3 { margin: 0 0 12px; color: var(--s-accent); }
+/* What to do: numbered steps, each with its link and its one action. */
+.strata-steps { list-style: none; margin: 0; padding: 0; counter-reset: step; display: grid; gap: 16px; }
+.strata-steps > li { position: relative; margin: 0; padding-left: 34px; counter-increment: step; }
+.strata-steps > li::before { content: counter(step); position: absolute; left: 0; top: 0; width: 22px; height: 22px; border-radius: 50%; background: var(--s-accent-soft); border: 1px solid var(--s-accent-line); color: var(--s-accent-hover); font-size: 12px; font-weight: 600; line-height: 20px; text-align: center; }
+.strata-steps p { margin: 0; font-size: 14px; line-height: 1.55; max-width: 64ch; overflow-wrap: anywhere; }
+/* On this server: one row for each thing that changes what Strata can do. The level is a text label; what
+   stops an area takes the warning colours, what limits a result the neutral ones. */
+.strata-env-list { list-style: none; margin: 0; padding: 0; }
+.strata-env-row { display: grid; grid-template-columns: 132px minmax(0, 1fr); gap: 16px; align-items: start; margin: 0; padding: 16px 20px; border-top: 1px solid var(--s-line-soft); }
+.strata-env-row:first-child { border-top: 0; }
+.strata-env-level { justify-self: start; display: inline-flex; align-items: center; height: 22px; padding: 0 8px; border: 1px solid var(--s-line); border-radius: var(--s-r-pill); font-size: 12px; font-weight: 500; color: var(--s-muted); white-space: nowrap; }
+.strata-env-row.is-stops .strata-env-level { background: var(--s-warning-soft); border-color: var(--s-warning-line); color: var(--s-warning); }
+.strata-env-main p { margin: 0; font-size: 13px; line-height: 1.5; max-width: 72ch; overflow-wrap: anywhere; }
+.strata-env-main .strata-env-title { font-weight: 600; color: var(--s-text); }
+.strata-env-main .strata-env-effect { color: var(--s-muted); }
+.strata-env-main .strata-env-action { margin-top: 4px; color: var(--s-text); }
+@media (max-width: 782px) {
+	.strata-env-row { grid-template-columns: minmax(0, 1fr); gap: 8px; padding: 12px 16px; }
+}
+/* The keys a full list answers to: one quiet line under it. */
+.strata-keys { margin: 0; padding: 12px 20px; border-top: 1px solid var(--s-line-soft); font-size: 12px; color: var(--s-faint); }
+/* One step alone is no sequence: it gets no number. */
+.strata-steps.is-single > li { padding-left: 0; }
+.strata-steps.is-single > li::before { content: none; }
+/* Another way to do the step above: under it, no number of its own, set apart by a hairline. */
+.strata-step-alt { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--s-line); }
+.strata-trash-confirm { padding: 0; }
+.strata-trash-confirm p { margin: 0 0 8px; color: var(--s-text); font-size: 13px; line-height: 1.55; }
+.strata-trash-confirm p:not(.strata-trash-ask) { color: var(--s-muted); }
+.strata-trash-confirm .strata-trash-ask { margin: 12px 0 0; font-weight: 600; color: var(--s-text); }
+.strata-trash-confirm:focus-visible { outline-offset: 4px; border-radius: var(--s-r-mark); }
+.strata-trash-confirm .strata-step-actions { margin-top: 12px; }
+/* Assets > Trash: the question before a permanent delete fills the bar and names the files. */
+.strata-bulkbar .strata-trash-empty { flex: 1 1 100%; padding: 4px 0; }
+.strata-trash-names { margin: 8px 0 12px; padding-left: 20px; color: var(--s-text); font-size: 13px; line-height: 1.5; }
+.strata-trash-names li { margin: 0; overflow-wrap: anywhere; }
+.strata-trash-confirm .strata-trash-progress:empty { display: none; }
+.strata-trash > .strata-panel:focus, .strata-trash > .strata-panel:focus-visible { outline: none; }
+.strata-step-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-top: 10px; }
+.strata-step-actions a, .strata-steps p > a { font-weight: 500; }
+.strata-step-actions a { white-space: nowrap; font-size: 13px; }
+.strata-step-actions .strata-btn + .strata-btn { margin-left: -8px; }
+.strata-where-line { margin: 0; color: var(--s-text); overflow-wrap: anywhere; }
+.strata-drawer-body .strata-where-open { margin: 12px 0 0; font-size: 13px; font-weight: 500; }
+
+/* Technical details, collapsed under the guidance. */
+.strata-details { margin-top: 32px; border-top: 1px solid var(--s-line-soft); }
+.strata-details > summary { display: flex; align-items: center; gap: 6px; padding: 14px 0; list-style: none; cursor: pointer; color: var(--s-muted); font-weight: 500; font-size: 13px; }
+.strata-details > summary::-webkit-details-marker { display: none; }
+.strata-details > summary:hover { color: var(--s-text); }
+.strata-details[open] > summary .strata-icon { transform: rotate(90deg); }
+.strata-details-body { font-size: 13px; }
+.strata-details-body h4 { font-size: 12px; font-weight: 600; margin: 16px 0 8px; color: var(--s-muted); }
+.strata-details-body h4:first-child { margin-top: 4px; }
+.strata-details-body > p { margin: 0; }
+.strata-dl { display: grid; grid-template-columns: 136px minmax(0, 1fr); margin: 0; border: 1px solid var(--s-line-soft); border-radius: var(--s-r-control); overflow: clip; font-size: 13px; }
+.strata-dl dt, .strata-dl dd { padding: 8px 12px; border-top: 1px solid var(--s-line-soft); }
+.strata-dl dt:first-of-type, .strata-dl dt:first-of-type + dd { border-top: 0; }
+.strata-dl dt { color: var(--s-faint); background: var(--s-hover); font-size: 12px; font-weight: 500; }
+.strata-dl dt::first-letter { text-transform: uppercase; }
+.strata-dl dd { margin: 0; overflow-wrap: anywhere; }
+/* Conflict sides: which one stays and which one goes. */
+.strata-sides { display: grid; gap: 8px; }
+.strata-side { border: 1px solid var(--s-line); border-radius: var(--s-r-control); padding: 12px 14px; font-size: 13px; }
+.strata-side.is-winner { border-color: var(--s-accent-line); background: var(--s-accent-soft); }
+.strata-side-top { display: flex; gap: 8px; align-items: center; justify-content: space-between; }
+.strata-side-label { font-weight: 600; overflow-wrap: anywhere; }
+.strata-side-meta { color: var(--s-faint); font-size: 12px; margin-top: 2px; overflow-wrap: anywhere; }
+.strata-side.is-winner .strata-side-meta { color: var(--s-muted); }
+/* Where: one divided list, title on the left, Edit and View on the right. */
+.strata-where { list-style: none; margin: 0; padding: 0; border: 1px solid var(--s-line); border-radius: var(--s-r-control); font-size: 13px; overflow: clip; }
+.strata-where li { padding: 10px 12px; border-top: 1px solid var(--s-line-soft); display: flex; gap: 12px; justify-content: space-between; align-items: baseline; }
+.strata-where li:first-child { border-top: 0; }
+.strata-where li > span:first-child { min-width: 0; overflow-wrap: anywhere; }
+.strata-where li > a { flex: none; font-weight: 500; text-decoration: none; }
+.strata-where li > a:hover { text-decoration: underline; }
+.strata-where code { color: var(--s-muted); }
+.strata-hops { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 10px 12px; border: 1px solid var(--s-line); border-radius: var(--s-r-control); font-family: var(--s-mono); font-size: 12px; background: var(--s-hover); }
+.strata-hops span.code { color: var(--s-faint); }
+.strata-form { display: grid; gap: 8px; }
+.strata-form label { font-weight: 600; font-size: 13px; }
+.strata-form .strata-input { width: 100%; background-color: var(--s-surface); }
+.strata-form .strata-help { color: var(--s-faint); font-size: 12px; margin: 0; }
+.strata-form .strata-field-error { color: var(--s-critical-text); font-size: 12px; font-weight: 500; margin: 0; }
+.strata-form > div:last-child { margin-top: 4px; }
+/* Places a fix will change or remove: a divided list with the count above it. */
+.strata-places { margin: 4px 0 12px; }
+.strata-places-title { margin: 0 0 6px; font-size: 12px; font-weight: 600; color: var(--s-text); }
+.strata-places ul { list-style: none; margin: 0; padding: 0; border: 1px solid var(--s-line); border-radius: var(--s-r-control); background: var(--s-surface); overflow: clip; }
+.strata-places li { margin: 0; padding: 8px 12px; font-size: 13px; line-height: 1.45; color: var(--s-text); overflow-wrap: anywhere; border-top: 1px solid var(--s-line-soft); }
+.strata-places li:first-child { border-top: 0; }
+/* Inside the box of a fix that asks first, the list is rows on that box, not a second box in it. */
+.strata-fixbox .strata-places ul { border: 0; border-top: 1px solid var(--s-line); border-bottom: 1px solid var(--s-line); border-radius: 0; background: none; }
+.strata-fixbox .strata-places li { padding-left: 0; padding-right: 0; }
+.strata-places-more { margin: 6px 0 0; font-size: 12px; color: var(--s-faint); }
+.strata-places .strata-places-more:first-child { margin-top: 0; }
+.strata-places-error { color: var(--s-critical-text); font-weight: 500; }
+.strata-places-none { margin: 0; font-size: 14px; line-height: 1.55; color: var(--s-text); max-width: 64ch; }
+
+/* Code view: a gutter of line numbers and the code, highlighted lines marked. */
+.strata-code { font-family: var(--s-mono); font-size: 12px; line-height: 1.7; background: var(--s-hover); border: 1px solid var(--s-line); border-radius: var(--s-r-control); overflow: auto; max-height: 460px; letter-spacing: -0.01em; }
+.strata-code ol { margin: 0; padding: 6px 0; list-style: none; counter-reset: line; min-width: max-content; }
+.strata-code li { display: grid; grid-template-columns: 52px minmax(0, 1fr); white-space: pre; margin: 0; padding-right: 16px; }
+.strata-code li::before { counter-increment: line; content: counter(line); color: var(--s-faint); text-align: right; padding-right: 16px; margin-right: 12px; user-select: none; border-right: 1px solid var(--s-line-soft); position: sticky; left: 0; background: var(--s-hover); }
+.strata-code li.is-hl { background: var(--s-warning-soft); box-shadow: inset 2px 0 0 var(--s-warning-bar); }
+.strata-code li.is-hl::before { color: var(--s-warning); font-weight: 600; background: var(--s-warning-soft); }
+.strata-code .strata-code-note { padding: 8px 12px; color: var(--s-faint); border-top: 1px solid var(--s-line); font-family: var(--s-font); }
+
+/* Blocks of code a finding names: real line numbers, context lines dimmed, the lines to delete in red. */
+.strata-blocks { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+.strata-blocks > *, .strata-modal-body > *, .strata-drawer-body > * { min-width: 0; }
+.strata-block { border: 1px solid var(--s-line); border-radius: var(--s-r-surface); padding: 14px 16px 16px; }
+.strata-block.is-keep { border-color: var(--s-accent-line); }
+.strata-block-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.strata-block-title { font-weight: 600; font-size: 14px; }
+.strata-block-where { margin: 2px 0 12px; color: var(--s-muted); overflow-wrap: anywhere; font-size: 13px; }
+.strata-block-note { margin: 10px 0 0; color: var(--s-faint); max-width: 64ch; font-size: 13px; }
+.strata-block .strata-step-actions { margin-top: 12px; }
+.strata-code-block { max-height: 320px; background: var(--s-surface); }
+.strata-code-block li::before { content: attr(data-n); counter-increment: none; background: var(--s-surface); }
+.strata-code-block li.is-ctx { color: var(--s-faint); }
+.strata-code-block li.is-del { background: var(--s-critical-soft); box-shadow: inset 2px 0 0 var(--s-critical); color: var(--s-text); }
+.strata-code-block li.is-del::before { color: var(--s-critical-text); font-weight: 600; border-right-color: var(--s-critical-line); background: var(--s-critical-soft); }
+.strata-block.is-keep .strata-code-block li.is-del { background: var(--s-accent-soft); box-shadow: inset 2px 0 0 var(--s-accent); }
+.strata-block.is-keep .strata-code-block li.is-del::before { color: var(--s-accent-hover); border-right-color: var(--s-accent-line); background: var(--s-accent-soft); }
+.strata-code-block li.is-cut { border-top: 1px dashed var(--s-line-strong); }
+.strata-modal .strata-code-block { margin: 12px 0; }
+
+/* Toasts: dark, bottom right, an icon that says success or error, Undo when there is one. */
+.strata-toasts { position: fixed; right: 24px; bottom: 24px; z-index: 99999; display: grid; gap: 8px; justify-items: end; }
+.strata-toast { background: var(--s-toast); color: var(--s-on-dark); border-radius: var(--s-r-surface); padding: 12px 8px 12px 14px; display: flex; gap: 12px; align-items: flex-start; box-shadow: var(--s-shadow); width: min(420px, calc(100vw - 32px)); font-size: 13px; line-height: 1.5; }
+.strata-toast-icon { margin-top: 1px; color: var(--s-accent-on-dark); }
+.strata-toast.is-error .strata-toast-icon { color: var(--s-critical-on-dark); }
+.strata-toast > button:not(.strata-toast-close) { appearance: none; flex: none; border: 0; background: transparent; color: var(--s-accent-on-dark); font: inherit; font-weight: 600; cursor: pointer; padding: 0 10px; height: 28px; margin-left: auto; border-radius: var(--s-r-control); }
+.strata-toast > button:not(.strata-toast-close):hover { background: var(--s-press); }
+.strata-toast button:focus-visible { outline-color: var(--s-on-dark); outline-offset: 0; }
+.strata-toast-close { appearance: none; flex: none; display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; margin-left: auto; padding: 0; border: 0; border-radius: var(--s-r-control); background: transparent; color: var(--s-gray-300); cursor: pointer; }
+.strata-toast > button:not(.strata-toast-close) + .strata-toast-close { margin-left: 0; }
+.strata-toast-close:hover { background: var(--s-press); color: var(--s-on-dark); }
+.strata-toast-body { display: grid; gap: 6px; min-width: 0; padding-top: 1px; }
+.strata-toast-details { margin: 0; padding: 0 0 0 16px; font-size: 12px; list-style: disc; overflow-wrap: anywhere; color: var(--s-gray-300); }
+.strata-toast-details li { margin: 0 0 2px; }
+
+/* Settings: a label and its help on the left, the control on the right; one column on narrow screens. */
+.strata-settings { display: grid; gap: 0; }
+.strata-setting { display: grid; grid-template-columns: minmax(200px, 320px) minmax(0, 1fr); gap: 32px; padding: 20px 24px; border-top: 1px solid var(--s-line-soft); }
+.strata-setting:first-child { border-top: 0; }
+.strata-setting h3 { margin: 0 0 4px; font-size: 14px; font-weight: 600; line-height: 1.4; }
+.strata-setting p { margin: 0; color: var(--s-faint); font-size: 13px; line-height: 1.5; }
+.strata-setting > div:last-child { display: flex; flex-wrap: wrap; align-items: center; align-content: center; gap: 8px 12px; }
+.strata-setting > div:last-child > .strata-status-line { flex-basis: 100%; }
+.strata-setting .strata-input { width: 160px; }
+.strata-setting textarea.strata-input, .strata-setting .strata-input.is-wide { width: min(460px, 100%); }
+.strata-setting .strata-pro-row { display: flex; gap: 8px; align-items: center; color: var(--s-faint); }
+.strata-setting-inline { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.strata-savebar { display: flex; gap: 12px; align-items: center; padding: 12px 24px; border-top: 1px solid var(--s-line-soft); background: var(--s-hover); }
+.strata-savebar-end { position: sticky; bottom: 0; z-index: 4; overflow: hidden; border-radius: 0 0 var(--s-r-surface) var(--s-r-surface); }
+.strata-savebar-end .strata-savebar { border-top: 1px solid var(--s-line); background: var(--s-surface); }
+.strata-static { color: var(--s-text); }
+
+/* Free: what Pro adds */
+.strata-pro-list { list-style: none; margin: 0; padding: 8px 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.strata-pro-list li { display: flex; align-items: center; gap: 8px; padding: 8px 24px; color: var(--s-text); }
+.strata-section-title .strata-tag { margin-left: 4px; }
+
+/* Pro: switch */
+.strata-switch { position: relative; display: inline-flex; align-items: center; gap: 10px; cursor: pointer; min-height: 32px; }
+/* The native checkbox stays in the page for keyboard and screen readers, invisible and on top of the track. */
+.strata-switch input[type="checkbox"] { position: absolute; left: 0; top: 50%; width: 36px; height: 20px; margin: -10px 0 0; padding: 0; opacity: 0; cursor: pointer; z-index: 1; }
+.strata-switch-track { position: relative; flex: none; width: 36px; height: 20px; border: 1px solid var(--s-control); border-radius: var(--s-r-pill); background: var(--s-surface-3); box-sizing: border-box; }
+.strata-switch-thumb { position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: var(--s-surface); box-shadow: 0 1px 2px rgba(16, 19, 22, 0.3); }
+.strata-switch input:checked + .strata-switch-track { background: var(--s-accent); border-color: var(--s-accent); }
+.strata-switch input:checked + .strata-switch-track .strata-switch-thumb { transform: translateX(16px); }
+.strata-switch input:focus-visible + .strata-switch-track { box-shadow: var(--s-ring); }
+.strata-switch input:disabled + .strata-switch-track { opacity: 0.5; }
+.strata-logo-pick { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.strata-logo-pick img { height: 40px; max-width: 160px; object-fit: contain; border: 1px solid var(--s-line); border-radius: var(--s-r-control); padding: 4px; background: var(--s-surface); }
+.strata-color { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.strata-color .strata-color-hex { width: 112px; font-family: var(--s-mono); text-transform: lowercase; }
+.strata-color .strata-field-error { flex-basis: 100%; margin: 0; color: var(--s-critical-text); font-size: 12px; font-weight: 500; }
+.strata .strata-input.is-invalid, .strata .strata-input.is-invalid:focus { border-color: var(--s-critical); }
+.strata-color input[type="color"] { width: 44px; height: 32px; padding: 2px; border: 1px solid var(--s-control); border-radius: var(--s-r-control); background: var(--s-surface); cursor: pointer; }
+.strata p.strata-status-line { margin: 0; font-size: 12px; color: var(--s-faint); }
+.strata-status-line.is-error { color: var(--s-critical-text); font-weight: 500; }
+
+/* Pro: changes since the previous scan */
+.strata-diff-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.strata-diff-stat { padding: 16px 20px; display: grid; gap: 2px; align-content: start; }
+.strata-diff-stat + .strata-diff-stat { border-left: 1px solid var(--s-line-soft); }
+.strata-diff-stat b { font-size: 24px; line-height: 1.15; font-weight: 600; letter-spacing: -0.02em; }
+.strata-diff-stat span { font-weight: 500; }
+.strata-diff-stat.is-new.is-sev-critical b { color: var(--s-critical-text); }
+.strata-diff-stat.is-new.is-sev-warning b { color: var(--s-warning); }
+.strata-diff-stat.is-new.is-sev-notice b { color: var(--s-notice); }
+.strata-diff-stat.is-resolved b { color: var(--s-ok); }
+.strata-diff-stat small { color: var(--s-faint); font-size: 12px; }
+.strata-diff .strata-list { border-top: 1px solid var(--s-line); }
+.strata-diff-more { padding: 12px 20px; border-top: 1px solid var(--s-line-soft); }
+.strata-diff-note { margin: 0; padding: 0 20px 12px; color: var(--s-faint); font-size: 12px; }
+
+/* Pro: 404 log */
+.strata-pad { padding: 16px 20px; }
+.strata-pad p { margin: 0; color: var(--s-faint); display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.strata .strata-404-target { width: 100%; min-width: 160px; }
+/* Why a row takes no redirect: helper text where the target field would be, at least as wide as the field. */
+.strata .strata-404-refusal { margin: 0; min-width: 160px; color: var(--s-muted); font-size: 12px; line-height: 1.5; }
+.strata-404-actions { display: flex; align-items: center; gap: 4px; justify-content: flex-end; }
+
+/* Pro: bulk fixes */
+.strata-row.is-selectable { grid-template-columns: 20px 84px minmax(0, 1fr) auto 32px; grid-template-areas: "check sev main act menu"; padding-left: 16px; }
+.strata-row.is-selectable > :first-child { grid-area: check; }
+.strata-row.is-selected, .strata-row.is-selected:hover { background: var(--s-accent-soft); box-shadow: inset 2px 0 0 var(--s-accent); }
+.strata-row-check { display: flex; align-items: flex-start; justify-content: center; align-self: stretch; margin: -14px -8px; padding: 16px 8px 14px; cursor: pointer; }
+.strata-row-check input, .strata-bulkbar-all input { margin: 0; }
+.strata-bulkbar { position: sticky; top: 32px; z-index: 5; display: flex; align-items: center; gap: 16px; min-height: 52px; padding: 8px 12px 8px 16px; background: var(--s-surface); border-bottom: 1px solid var(--s-line-soft); }
+.strata-bulkbar.is-active { background: var(--s-accent-soft); border-bottom-color: var(--s-accent-line); }
+.strata-bulkbar-all { display: inline-flex; align-items: center; gap: 12px; color: var(--s-muted); cursor: pointer; font-weight: 500; }
+.strata-bulk { display: flex; align-items: center; gap: 8px; margin-left: auto; flex-wrap: wrap; }
+.strata-bulk .strata-input { height: 28px; min-height: 28px; line-height: 26px; }
+.strata-bulk-count { font-weight: 600; margin-right: 4px; }
+.strata-bulkbar:has(.strata-bulk-ask) { flex-wrap: wrap; }
+.strata-bulk.strata-bulk-ask { flex: 1 1 100%; flex-direction: column; align-items: flex-start; gap: 0; margin-left: 0; }
+.strata-bulk-ask p { margin: 0 0 8px; max-width: 72ch; color: var(--s-muted); font-size: 13px; line-height: 1.5; }
+.strata-bulk-ask .strata-step-actions { margin-top: 0; }
+
+/* Activity: what changed in the first column, the target and result, Undo on the right. */
+.strata-activity-row { display: grid; grid-template-columns: 160px minmax(0, 1fr) auto; gap: 16px; align-items: center; min-height: 68px; padding: 14px 20px; border-top: 1px solid var(--s-line-soft); }
+.strata-activity-row:first-child { border-top: 0; }
+.strata-activity-row:hover { background: var(--s-hover); }
+.strata-activity-kind { align-self: start; font-weight: 500; line-height: 22px; color: var(--s-text); }
+.strata-activity-row.is-scan .strata-activity-kind, .strata-activity-row.is-undone .strata-activity-kind { color: var(--s-faint); font-weight: 400; }
+.strata-activity-main { min-width: 0; }
+.strata-activity-target { font-size: 14px; line-height: 22px; font-weight: 500; overflow-wrap: anywhere; }
+.strata-activity-row.is-undone .strata-activity-target { color: var(--s-muted); text-decoration: line-through; text-decoration-color: var(--s-line-strong); }
+.strata-activity-result { color: var(--s-muted); line-height: 20px; }
+.strata-activity-meta { color: var(--s-faint); font-size: 12px; line-height: 18px; margin-top: 4px; }
+.strata-activity-actions { display: flex; gap: 8px; justify-content: flex-end; align-items: center; }
+
+/* Assets > Media: filter chips and search on one line, then a grid of square thumbnails. */
+.strata-media-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; margin-bottom: 16px; }
+.strata-media-bar .strata-chips { margin: 0; }
+.strata-media-bar .strata-media-search { margin-left: auto; }
+.strata-media-grid { list-style: none; margin: 0; padding: 20px; display: grid; grid-template-columns: repeat(auto-fill, minmax(156px, 1fr)); gap: 24px 16px; }
+.strata-media-grid > li { position: relative; margin: 0; min-width: 0; }
+.strata-tile { appearance: none; display: flex; flex-direction: column; align-items: stretch; gap: 2px; width: 100%; min-width: 0; padding: 0; margin: 0; border: 0; background: none; font: inherit; color: var(--s-text); text-align: left; cursor: pointer; border-radius: var(--s-r-control); }
+.strata-tile-thumb { display: block; width: 100%; aspect-ratio: 1 / 1; margin-bottom: 8px; overflow: hidden; border: 1px solid var(--s-line); border-radius: var(--s-r-control); background: var(--s-surface-2); }
+.strata-tile-thumb img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.strata-tile:hover .strata-tile-thumb { border-color: var(--s-control); box-shadow: var(--s-shadow-xs); }
+.strata-tile:hover .strata-tile-name { color: var(--s-accent); }
+.strata-tile-name { display: block; font-size: 13px; font-weight: 500; line-height: 1.4; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.strata-tile-meta { display: block; font-size: 12px; line-height: 1.4; color: var(--s-faint); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.strata-media-grid > li.is-selected .strata-tile-thumb { border-color: var(--s-accent); box-shadow: 0 0 0 2px var(--s-accent); }
+.strata-tile-check { position: absolute; top: 8px; left: 8px; z-index: 1; display: flex; padding: 4px; border-radius: var(--s-r-control); background: var(--s-surface); box-shadow: 0 0 0 1px var(--s-line), var(--s-shadow-xs); cursor: pointer; }
+.strata-tile-check input { margin: 0; }
+.strata-media-flags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+.strata-media-flag { display: inline-flex; align-items: center; height: 20px; padding: 0 8px; border: 1px solid; border-radius: var(--s-r-pill); font-size: 12px; font-weight: 500; line-height: 1; white-space: nowrap; }
+.strata-media-flag.is-info { background: var(--s-surface); border-color: var(--s-line); color: var(--s-info); }
+.strata-media-flag.is-notice { background: var(--s-notice-soft); border-color: var(--s-notice-line); color: var(--s-notice); }
+.strata-media-flag.is-trashed { background: var(--s-warning-soft); border-color: var(--s-warning-line); color: var(--s-warning); }
+.strata-media-flag.is-missing { background: var(--s-critical-soft); border-color: var(--s-critical-line); color: var(--s-critical-text); }
+.strata-media-flags .strata-tag { height: 20px; padding: 0 8px; }
+/* A file that is not shown as an image: its extension and kind, never the file itself. */
+.strata-filetype { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; width: 100%; height: 100%; color: var(--s-muted); background: var(--s-surface-2); }
+.strata-filetype b { font-family: var(--s-mono); font-size: 14px; font-weight: 600; letter-spacing: 0.02em; color: var(--s-muted); }
+.strata-filetype span { font-size: 12px; color: var(--s-faint); }
+.strata-filetype.is-missing b { color: var(--s-faint); }
+.strata-media-grid.is-loading > li i { display: block; height: 10px; margin-top: 8px; border-radius: var(--s-r-pill); background: var(--s-skeleton); width: 72%; }
+.strata-media-grid.is-loading > li i + i { width: 40%; height: 8px; }
+.strata-media-grid.is-loading .strata-tile-thumb { border-color: transparent; background: var(--s-skeleton); }
+.strata-media-panel .strata-empty { padding: 40px 24px; }
+
+/* Media preview drawer. */
+.strata-media-preview { display: flex; align-items: center; justify-content: center; min-height: 180px; margin-top: 24px; padding: 20px; border: 1px solid var(--s-line); border-radius: var(--s-r-surface); background: var(--s-surface-2) repeating-conic-gradient(var(--s-surface-3) 0 25%, var(--s-surface) 0 50%) 50% / 16px 16px; }
+.strata-media-preview img { display: block; max-width: 100%; max-height: 328px; width: auto; height: auto; object-fit: contain; box-shadow: var(--s-shadow-xs); }
+.strata-media-preview.is-file { height: 200px; }
+.strata-media-preview .strata-filetype { background: transparent; }
+.strata-media-preview .strata-filetype b { font-size: 20px; }
+.strata-media-preview .strata-filetype span { font-size: 13px; }
+.strata-drawer-body .strata-media-open { margin: 10px 0 0; font-size: 13px; }
+.strata-drawer-body .strata-media-alt { margin: 0; font-size: 14px; line-height: 1.55; }
+.strata-drawer-body .strata-media-sub { margin: 8px 0 0; }
+.strata-drawer-body .strata-media-why { margin: 0 0 8px; color: var(--s-muted); }
+.strata-drawer-body .strata-media-note, .strata-dupe-action .strata-media-note { margin: 10px 0 0; padding: 10px 12px; border-radius: var(--s-r-control); background: var(--s-surface-2); color: var(--s-muted); font-size: 12px; line-height: 1.55; }
+.strata-drawer-body .strata-media-altform { margin-top: 0; padding: 0; border: 0; background: none; }
+/* The section heading already says Alt text. */
+.strata-media-altform label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.strata-drawer .strata-usages { padding: 0; border: 1px solid var(--s-line); border-radius: var(--s-r-control); font-size: 13px; }
+.strata-drawer .strata-usages li { padding: 10px 12px; border-top-color: var(--s-line-soft); }
+.strata-drawer .strata-usages li:first-child { border-top: 0; }
+.strata-media-issues { border: 1px solid var(--s-line); border-radius: var(--s-r-control); }
+.strata-media-issues > .strata-row:first-child { border-top: 0; }
+.strata-drawer .strata-media-issues .strata-row { grid-template-columns: 84px minmax(0, 1fr) 32px; grid-template-areas: "sev main menu" "sev act menu"; row-gap: 8px; padding: 12px 8px 12px 12px; }
+.strata-drawer .strata-media-issues .strata-row-action { justify-content: flex-start; }
+.strata-drawer .strata-media-issues .strata-row-action:empty { display: none; }
+.strata-drawer .strata-media-issues .strata-row-rec { white-space: normal; }
+
+/* Duplicates: one group per set of identical files, copies side by side, the kept one marked. */
+.strata-dupe-list { list-style: none; margin: 0; padding: 0; }
+.strata-dupe-group { margin: 0; padding: 16px 20px 20px; border-top: 1px solid var(--s-line-soft); }
+.strata-dupe-group:first-child { border-top: 0; }
+.strata-dupe-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; }
+.strata .strata-dupe-title { font-size: 14px; font-weight: 600; line-height: 1.4; margin: 0; overflow-wrap: anywhere; }
+.strata-dupe-meta { font-size: 12px; color: var(--s-faint); }
+.strata-dupe-copies { list-style: none; margin: 12px 0 16px; padding: 0; display: flex; flex-wrap: wrap; gap: 16px; }
+.strata-dupe-copy { width: 156px; margin: 0; }
+.strata-dupe-action { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.strata-dupe-free { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; width: 100%; }
+.strata a.strata-dupe-pro, .strata-dupe-pro { display: inline-flex; align-items: center; gap: 8px; height: 32px; padding: 0 8px 0 14px; border: 1px solid var(--s-line-strong); border-radius: var(--s-r-control); color: var(--s-text); font-weight: 500; text-decoration: none; box-shadow: var(--s-shadow-xs); }
+.strata a.strata-dupe-pro:hover { border-color: var(--s-control); background: var(--s-hover); color: var(--s-text); }
+.strata-dupe-pro .strata-tag { height: 20px; padding: 0 8px; }
+.strata-dupe-free .strata-details { margin-top: 0; border-top: 0; }
+.strata-dupe-free .strata-details > summary { padding: 6px 0; }
+.strata-dupe-steps { margin: 0 0 0 20px; padding: 0; max-width: 64ch; }
+.strata-dupe-steps li { margin: 0 0 4px; }
+
+/* Asking first, in place: the question, the action, and Cancel. */
+.strata-confirm { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 6px 6px 6px 12px; border: 1px solid var(--s-critical-line); border-radius: var(--s-r-surface); background: var(--s-critical-soft); }
+.strata-confirm > span { margin-right: 4px; color: var(--s-text); font-weight: 500; }
+
+/* Confirm dialog before a removal (components/confirm.js): above the drawer, names every place first. */
+.strata-modal-wrap { position: fixed; inset: 0; z-index: 99990; display: flex; align-items: center; justify-content: center; padding: 16px; }
+.strata-modal-backdrop { position: absolute; inset: 0; background: var(--s-scrim-strong); }
+.strata-modal { position: relative; width: min(560px, 100%); max-height: calc(100vh - 96px); display: flex; flex-direction: column; background: var(--s-surface); border: 1px solid var(--s-line); border-radius: var(--s-r-surface); box-shadow: var(--s-shadow); overflow: clip; }
+.strata-modal h2 { margin: 0; padding: 24px 24px 8px; font-size: 20px; font-weight: 600; line-height: 1.35; letter-spacing: -0.015em; overflow-wrap: anywhere; text-wrap: balance; }
+.strata-modal h2:focus { outline: none; }
+.strata-modal-body { padding: 0 24px 20px; overflow-y: auto; font-size: 14px; line-height: 1.55; }
+.strata-modal-body > p { margin: 0 0 12px; }
+.strata-modal-body > p:last-child { margin-bottom: 0; }
+.strata-modal-note { color: var(--s-muted); }
+.strata-modal-none { color: var(--s-faint); padding: 10px 12px; border: 1px dashed var(--s-line-strong); border-radius: var(--s-r-control); }
+.strata-modal-places { margin-top: 4px; }
+.strata-modal-places .strata-where { max-height: 300px; overflow-y: auto; }
+.strata-modal-foot { display: flex; gap: 8px; justify-content: flex-end; padding: 14px 24px; border-top: 1px solid var(--s-line-soft); background: var(--s-hover); }
+.strata-where-links { display: flex; gap: 12px; flex: none; }
+.strata-where-links a { font-weight: 500; text-decoration: none; }
+.strata-where-links a:hover { text-decoration: underline; }
+/* Removal that takes nested content: the danger callout, what is inside by type, and the acknowledgement. */
+.strata-danger-box { margin: 0 0 12px; padding: 12px 16px; border: 1px solid var(--s-critical-line); border-radius: var(--s-r-control); background: var(--s-critical-soft); font-size: 13px; }
+.strata-danger-box p { margin: 0 0 8px; color: var(--s-text); }
+.strata-danger-box p:last-child { margin-bottom: 0; }
+.strata-danger-box .strata-danger-title { display: flex; gap: 8px; align-items: center; font-size: 14px; font-weight: 600; color: var(--s-critical-text); }
+.strata-danger-title .strata-icon { color: var(--s-danger); }
+.strata-nested-types { list-style: none; margin: 0 0 8px; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 8px; }
+.strata-nested-types li { margin: 0; display: inline-flex; gap: 6px; align-items: baseline; padding: 2px 10px; border: 1px solid var(--s-critical-line); border-radius: var(--s-r-pill); background: var(--s-surface); font-size: 12px; color: var(--s-text); }
+.strata-nested-types b { font-weight: 600; }
+.strata-nested-count { color: var(--s-critical-text); font-size: 12px; font-weight: 500; white-space: nowrap; }
+.strata-ack { display: flex; gap: 8px; align-items: flex-start; margin: 16px 0 0; padding: 10px 12px; border: 1px solid var(--s-line-strong); border-radius: var(--s-r-control); font-size: 14px; font-weight: 500; color: var(--s-text); cursor: pointer; }
+.strata-ack input[type="checkbox"] { margin: 2px 0 0; flex: none; width: 18px; height: 18px; }
+.strata-ack:has(input:checked) { border-color: var(--s-danger); background: var(--s-critical-soft); }
+/* Where Strata looked for uses before something goes to the trash or is deleted. */
+.strata-checks { margin: 12px 0 0; font-size: 13px; }
+.strata-trash-confirm .strata-checks p.strata-checks-title, .strata-checks-title { margin: 0 0 6px; font-size: 12px; font-weight: 600; color: var(--s-text); }
+.strata-checks-title .is-faint { font-weight: 400; }
+.strata-checks-list { list-style: none; margin: 0; padding: 0; border: 1px solid var(--s-line); border-radius: var(--s-r-control); overflow: clip; }
+.strata-checks-list > li { margin: 0; display: grid; grid-template-columns: 16px minmax(0, 1fr) auto; gap: 2px 8px; align-items: baseline; padding: 6px 12px; border-top: 1px solid var(--s-line-soft); line-height: 1.45; }
+.strata-checks-list > li:first-child { border-top: 0; }
+.strata-checks-list > li > .strata-icon { align-self: center; }
+.strata-checks-list > li.is-clear > .strata-icon { color: var(--s-ok); }
+.strata-checks-list > li.is-found > .strata-icon { color: var(--s-warning-bar); }
+.strata-check-label { color: var(--s-text); overflow-wrap: anywhere; }
+.strata-check-result { color: var(--s-faint); font-size: 12px; white-space: nowrap; }
+.strata-checks-list > li.is-found .strata-check-result { color: var(--s-warning); font-weight: 500; }
+.strata-check-uses { grid-column: 2 / -1; list-style: none; margin: 2px 0 0; padding: 0; font-size: 12px; }
+.strata-check-uses li { margin: 0; display: flex; gap: 12px; justify-content: space-between; padding: 2px 0; }
+.strata-check-uses li > span { min-width: 0; overflow-wrap: anywhere; }
+.strata-check-uses a { flex: none; font-weight: 500; text-decoration: none; }
+.strata-check-uses a:hover { text-decoration: underline; }
+.strata-trash-confirm .strata-checks p.strata-checks-note, .strata-checks-note { margin: 8px 0 0; color: var(--s-muted); font-size: 12px; }
+.strata-ask-checks { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.strata-ask-checks .strata-checks { max-width: 640px; }
+.strata-row-actions { text-align: right; white-space: nowrap; width: 1%; }
+
+/* Motion, only for people who have not asked for less of it. */
+@media (prefers-reduced-motion: no-preference) {
+	.strata-btn, .strata-seg button, .strata-tabs button, .strata-subnav a, .strata-nav a, .strata-chips button, .strata-chips button b, .strata-score, .strata-area, .strata-area-action, .strata-activity-row, .strata-table td, .strata-copy, .strata-menu button, .strata-toast button, .strata .strata-input, .strata-sources > summary { transition: background-color var(--s-dur-fast) ease-out, border-color var(--s-dur-fast) ease-out, color var(--s-dur-fast) ease-out, box-shadow var(--s-dur-fast) ease-out, opacity var(--s-dur-fast) ease-out; }
+	.strata-nav a::after, .strata-row { transition: background-color var(--s-dur-fast) ease-out; }
+	.strata-drawer { animation: strata-slide var(--s-dur) var(--s-ease); }
+	.strata-drawer-backdrop, .strata-modal-backdrop { animation: strata-fade var(--s-dur) var(--s-ease); }
+	.strata-modal { animation: strata-rise var(--s-dur) var(--s-ease); }
+	.strata-menu { animation: strata-pop 160ms var(--s-ease); }
+	.strata-toast { animation: strata-toast var(--s-dur) var(--s-ease); }
+	.strata-score-bar i { animation: strata-grow 600ms var(--s-ease) both; transform-origin: left center; }
+	.strata-details > summary .strata-icon, .strata-sources > summary .strata-icon, .strata-disclose .strata-icon { transition: transform var(--s-dur) var(--s-ease); }
+	.strata-switch-track, .strata-switch-thumb { transition: background-color var(--s-dur-fast) ease-out, border-color var(--s-dur-fast) ease-out, transform var(--s-dur) var(--s-ease); }
+	.strata-spinner { animation: strata-spin 0.9s linear infinite; }
+	.strata-skel-row i, .strata-media-grid.is-loading .strata-tile-thumb, .strata-media-grid.is-loading > li i { animation: strata-pulse 1.4s ease-in-out infinite; }
+	.strata-tile-thumb, .strata-tile-name { transition: border-color var(--s-dur-fast) ease-out, color var(--s-dur-fast) ease-out, box-shadow var(--s-dur-fast) ease-out; }
+	.strata-btn:active:not([disabled]):not([aria-disabled="true"]) { transform: translateY(0.5px); }
+}
+@keyframes strata-slide { from { transform: translateX(24px); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes strata-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes strata-rise { from { transform: translateY(8px) scale(0.98); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes strata-pop { from { transform: translateY(-4px) scale(0.98); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes strata-toast { from { transform: translateY(8px); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes strata-grow { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes strata-spin { to { transform: rotate(360deg); } }
+@keyframes strata-pulse { 50% { opacity: 0.5; } }
+
+@media (max-width: 1180px) {
+	.strata .strata-score { grid-template-columns: 96px 32px minmax(60px, 120px) 120px minmax(0, 1fr) 16px; gap: 12px; padding-left: 20px; }
+}
+
+@media (max-width: 960px) {
+	.strata-health { grid-template-columns: minmax(0, 1fr); }
+	/* What an area checks would run to four lines here: the name, the date and the open issues say enough. */
+	.strata-area-desc { display: none; }
+	.strata-health-overall { border-right: 0; border-bottom: 1px solid var(--s-line-soft); }
+	.strata-row, .strata-row.is-selectable { grid-template-columns: 84px minmax(0, 1fr) 32px; grid-template-areas: "sev main menu" "sev act menu"; row-gap: 10px; }
+	.strata-row > .strata-menu-wrap { align-self: start; }
+	.strata-row.is-selectable { grid-template-columns: 20px 84px minmax(0, 1fr) 32px; grid-template-areas: "check sev main menu" "check sev act menu"; }
+	.strata-row-action { justify-content: flex-start; }
+	.strata-row-action:empty { display: none; }
+	.strata-setting { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+	.strata-pro-list { grid-template-columns: minmax(0, 1fr); }
+	.strata-activity-row { grid-template-columns: 128px minmax(0, 1fr) auto; }
+}
+
+@media (max-width: 782px) {
+	.strata-wrap { margin-right: 12px; }
+	.strata-header { flex-wrap: wrap; gap: 12px; padding-top: 14px; }
+	.strata-scanbar { margin-left: 0; width: 100%; flex-wrap: wrap; }
+	.strata-scan-status { flex-basis: 100%; margin: 0; }
+	.strata-scanbar .strata-menu { right: auto; left: 0; transform-origin: top left; }
+	/* The tab bar scrolls sideways inside itself on a phone instead of wrapping to two rows. */
+	.strata-nav { margin-bottom: 24px; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; gap: 0; }
+	.strata-nav::-webkit-scrollbar { display: none; }
+	.strata-nav a { padding: 12px 12px 14px; min-height: 44px; }
+	.strata-subnav { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+	.strata-subnav::-webkit-scrollbar { display: none; }
+	.strata-subnav a { height: 36px; }
+	/* A row that scrolls sideways fades at the edge that has more (set by useScrollHint in ui.js). */
+	.strata-nav[data-more-end], .strata-subnav[data-more-end], .strata-tabs[data-more-end] { -webkit-mask-image: linear-gradient(to left, transparent, var(--s-mask) 40px); mask-image: linear-gradient(to left, transparent, var(--s-mask) 40px); }
+	.strata-nav[data-more-start], .strata-subnav[data-more-start], .strata-tabs[data-more-start] { -webkit-mask-image: linear-gradient(to right, transparent, var(--s-mask) 40px); mask-image: linear-gradient(to right, transparent, var(--s-mask) 40px); }
+	.strata-nav[data-more-start][data-more-end], .strata-subnav[data-more-start][data-more-end], .strata-tabs[data-more-start][data-more-end] { -webkit-mask-image: linear-gradient(to right, transparent, var(--s-mask) 40px, var(--s-mask) calc(100% - 40px), transparent); mask-image: linear-gradient(to right, transparent, var(--s-mask) 40px, var(--s-mask) calc(100% - 40px), transparent); }
+	.strata .strata-title { font-size: 20px; }
+	.strata-lede { font-size: 13px; }
+	.strata-health-overall { padding: 20px; }
+	.strata .strata-score { grid-template-columns: minmax(0, 1fr) auto auto 16px; grid-template-areas: "label value grade chev" "bar bar bar chev" "counts counts counts chev"; row-gap: 6px; column-gap: 12px; padding: 12px 16px; }
+	.strata-score-label { grid-area: label; }
+	.strata-score-value { grid-area: value; }
+	.strata-score .strata-score-grade { grid-area: grade; min-width: 0; text-align: right; }
+	.strata-score-bar { grid-area: bar; }
+	.strata-score-counts { grid-area: counts; }
+	.strata-score .strata-icon { grid-area: chev; }
+	.strata .strata-score.is-stale { grid-template-areas: "label value grade chev" "bar bar bar chev" "counts counts counts chev" "stale stale stale chev"; row-gap: 6px; }
+	.strata-score-stale { grid-area: stale; }
+	.strata-section-title:has(+ .strata-panel) { padding: 12px 16px; }
+	.strata-sources .strata-kv { grid-template-columns: minmax(0, 1fr); }
+	.strata-sources .strata-kv li:nth-child(2) { border-top: 1px solid var(--s-line-soft); }
+	.strata-sources .strata-kv li:nth-child(odd) { border-right: 0; }
+	.strata-kv li { padding: 10px 16px; }
+	.strata-drawer-backdrop { inset: 46px 0 0 0; }
+	.strata-drawer { top: 46px; border-left: 0; }
+	.strata-drawer-head { padding: 16px 12px 16px 16px; }
+	.strata-drawer-head h2 { font-size: 16px; }
+	.strata-drawer-body { padding: 4px 16px 24px; }
+	.strata-drawer-foot { padding: 12px 16px; }
+	.strata-search { width: 100%; }
+	.strata-filters { padding: 12px; }
+	.strata-media-bar .strata-media-search { margin-left: 0; }
+	.strata-media-grid { grid-template-columns: repeat(auto-fill, minmax(128px, 1fr)); gap: 20px 12px; padding: 12px; }
+	.strata-dupe-copy { width: calc(50% - 8px); }
+	.strata-dupe-group { padding: 16px; }
+	.strata-filters .strata-spacer { display: none; }
+	.strata-bulkbar { top: 46px; flex-wrap: wrap; }
+	.strata-bulk { margin-left: 0; }
+	.strata-diff-stats { grid-template-columns: minmax(0, 1fr); }
+	.strata-diff-stat + .strata-diff-stat { border-left: 0; border-top: 1px solid var(--s-line-soft); }
+	.strata-setting { padding: 16px; }
+	.strata-savebar { padding: 12px 16px; }
+	.strata-pager { padding: 8px 12px; }
+	.strata-toasts { left: 16px; right: 16px; bottom: 16px; justify-items: stretch; }
+	.strata-toast { width: auto; min-width: 0; max-width: none; }
+	/* Touch: controls grow to a comfortable target on phone widths. */
+	.strata-btn { height: 40px; }
+	.strata-btn.is-small { height: 36px; padding: 0 12px; }
+	.strata-btn.is-link.is-small { height: 36px; }
+	.strata-icon-btn, .strata-btn.strata-icon-btn { width: 40px; height: 40px; }
+	.strata .strata-input, .strata select.strata-input, .strata input.strata-input { height: 40px; min-height: 40px; line-height: 38px; font-size: 16px; }
+	.strata-seg button, .strata-tabs button { height: 36px; }
+	.strata-chips button { height: 36px; }
+}
+
+@media (max-width: 600px) {
+	.strata-row, .strata-row.is-selectable { grid-template-columns: minmax(0, 1fr) 40px; grid-template-areas: "sev menu" "main main" "act act"; padding: 14px 8px 14px 16px; row-gap: 8px; }
+	.strata-row.is-selectable { grid-template-columns: 24px minmax(0, 1fr) 40px; grid-template-areas: "check sev menu" "check main main" "check act act"; }
+	.strata-row-sev { align-self: center; padding-top: 0; }
+	.strata-row-rec { white-space: normal; }
+	.strata-row-sub { flex-wrap: wrap; }
+	.strata-row-sub > .strata-conf:not(:last-child) { padding-right: 0; margin-right: 0; border-right: 0; }
+	.strata-tabs { display: flex; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+	.strata-tabs::-webkit-scrollbar { display: none; }
+	.strata-tabs button { flex: none; }
+	.strata-seg { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; max-width: 100%; }
+	.strata-seg::-webkit-scrollbar { display: none; }
+	.strata-seg button { flex: none; }
+	.strata-dl { grid-template-columns: minmax(0, 1fr); }
+	.strata-dl dd { border-top: 0; padding-top: 0; }
+	.strata-dl dt { background: none; padding-bottom: 2px; }
+	.strata-error { flex-wrap: wrap; }
+	.strata-activity-row { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "kind act" "main main"; row-gap: 4px; padding: 14px 12px 14px 16px; }
+	.strata-activity-kind { grid-area: kind; align-self: center; }
+	.strata-activity-main { grid-area: main; }
+	.strata-activity-actions { grid-area: act; }
+	.strata-modal-wrap { align-items: flex-end; padding: 8px; }
+	.strata-modal { max-height: calc(100vh - 64px); }
+	.strata-modal h2 { padding: 16px 16px 8px; font-size: 16px; }
+	.strata-modal-body { padding: 0 16px 16px; }
+	.strata-modal-foot { padding: 12px 16px; }
+	.strata-modal-foot .strata-btn { flex: 1; }
+	.strata-empty { padding: 32px 16px; }
+}
+
+/* The marked lines keep their edge on the sticky line number. */
+.strata-code li.is-hl::before { box-shadow: inset 2px 0 0 var(--s-warning-bar); }
+.strata-code-block li.is-del::before { box-shadow: inset 2px 0 0 var(--s-critical); }
+.strata-block.is-keep .strata-code-block li.is-del::before { box-shadow: inset 2px 0 0 var(--s-accent); }
+
+/* Links > Redirects tools (Test all, Export CSV, Pro Import CSV), the Pro compare drawer and image queue. */
+.strata-tag.is-warn { background: var(--s-warning-soft); border-color: var(--s-warning-line); color: var(--s-warning); }
+.strata-test-ok { color: var(--s-ok); font-weight: 500; }
+.strata-test-cell { min-width: 160px; }
+.strata-redirect-tools .strata-locked-tool { display: inline-flex; align-items: center; gap: 6px; padding: 0 4px; font-size: 12px; }
+.strata-test-summary { color: var(--s-text); }
+.strata-test-summary [role="status"] { display: inline-flex; align-items: center; gap: 8px; }
+.strata-import { display: grid; gap: 12px; padding: 16px 16px 0; border-bottom: 1px solid var(--s-line-soft); background: var(--s-surface-2); }
+.strata-import-title { font-size: 14px; font-weight: 600; margin: 0; }
+.strata-import-sum { margin: 0; }
+.strata-import > .strata-seg, .strata-compare-part > .strata-seg { justify-self: start; }
+.strata-import-table { max-height: 420px; overflow: auto; margin: 0 -16px; border-top: 1px solid var(--s-line); border-bottom: 1px solid var(--s-line); background: var(--s-surface); }
+.strata-import-problems { margin: 0; padding: 0; list-style: none; color: var(--s-critical-text); font-size: 12px; }
+.strata-import-problems li + li { margin-top: 2px; }
+.strata-import-actions { display: flex; gap: 8px; align-items: center; padding-bottom: 16px; }
+.strata-modal-foot .strata-btn.is-primary.is-safe { background: var(--s-accent); border-color: var(--s-accent); }
+.strata-modal-foot .strata-btn.is-primary.is-safe:hover { background: var(--s-accent-hover); border-color: var(--s-accent-hover); }
+.strata-modal-foot .strata-btn.is-primary.is-safe[disabled], .strata-modal-foot .strata-btn.is-primary.is-safe[aria-disabled="true"] { background: var(--s-surface-2); border-color: var(--s-line); color: var(--s-disabled); }
+.strata-queue { display: inline-flex; align-items: center; gap: 8px; padding: 2px 4px 2px 12px; border: 1px solid var(--s-accent-line); background: var(--s-accent-soft); border-radius: var(--s-r-surface); color: var(--s-text); font-weight: 500; }
+.strata-compare-drawer { width: min(820px, 100vw); }
+.strata-compare-steps { margin: 12px 0 0 20px; padding: 0; display: grid; gap: 6px; }
+.strata-compare-sites { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 20px 0 16px; }
+.strata-compare-sites > div { min-width: 0; padding: 12px 16px; border: 1px solid var(--s-line); border-radius: var(--s-r-surface); }
+.strata-compare-sites dt { margin: 0 0 4px; font-size: 12px; color: var(--s-faint); }
+.strata-compare-sites dd { margin: 0; display: grid; gap: 2px; min-width: 0; font-weight: 600; }
+.strata-compare-sites dd .strata-url, .strata-compare-sites dd .is-faint { font-size: 12px; font-weight: 400; overflow-wrap: anywhere; }
+.strata-compare-part { display: grid; gap: 12px; padding-top: 16px; }
+.strata-compare-note { margin: 0; padding: 10px 12px; border: 1px solid var(--s-warning-line); border-radius: var(--s-r-control); background: var(--s-warning-soft); color: var(--s-warning); font-size: 13px; }
+.strata-compare-issues { margin: 0; padding: 0; list-style: none; border: 1px solid var(--s-line); border-radius: var(--s-r-surface); }
+.strata-compare-issues li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 10px 16px; font-size: 13px; }
+.strata-compare-issues li + li { border-top: 1px solid var(--s-line-soft); }
+.strata-compare-title { overflow-wrap: anywhere; }
+.strata-compare .strata-table-wrap { margin-top: 16px; border: 1px solid var(--s-line); border-radius: var(--s-r-surface); }
+@media (max-width: 782px) {
+	.strata-compare-sites { grid-template-columns: minmax(0, 1fr); }
+	.strata-compare-issues li { grid-template-columns: auto minmax(0, 1fr); }
+	.strata-compare-issues li > .is-faint { grid-column: 2; }
+	.strata-import { padding: 12px 12px 0; }
+	.strata-import-table { margin: 0 -12px; }
+	.strata-header .strata-queue { flex-wrap: wrap; }
+}

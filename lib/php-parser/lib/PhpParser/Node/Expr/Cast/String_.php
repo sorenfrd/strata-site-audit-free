@@ -1,0 +1,19 @@
+<?php
+
+declare (strict_types=1);
+namespace Strata\Vendor\PhpParser\Node\Expr\Cast;
+if ( ! defined( 'ABSPATH' ) ) { exit; }
+
+use Strata\Vendor\PhpParser\Node\Expr\Cast;
+class String_ extends Cast
+{
+    // For use in "kind" attribute
+    public const KIND_STRING = 1;
+    // "string" syntax
+    public const KIND_BINARY = 2;
+    // "binary" syntax
+    public function getType(): string
+    {
+        return 'Expr_Cast_String';
+    }
+}

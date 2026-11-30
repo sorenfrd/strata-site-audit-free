@@ -1,0 +1,10 @@
+[
+  { "id": "jquery", "label": "jQuery", "match": "(?:^|/)jquery(?:[.-]\\d[\\d.]*)?(?:\\.min)?\\.js(?:$|\\?)", "handles": ["jquery-core"] },
+  { "id": "font-awesome", "label": "Font Awesome", "match": "font-?awesome", "handles": ["font-awesome", "fontawesome", "font-awesome-5", "font-awesome-6"] },
+  { "id": "swiper", "label": "Swiper", "match": "(?:^|/)swiper(?:[@/.-]|$)", "handles": ["swiper"] },
+  { "id": "gsap", "label": "GSAP", "match": "(?:^|/)gsap(?:[@/.-]|$)", "handles": ["gsap"] },
+  { "id": "slick", "label": "Slick", "match": "(?:^|/)slick(?:[@/.-]|$)", "handles": ["slick", "slick-carousel"] },
+  { "id": "bootstrap", "label": "Bootstrap", "match": "(?:^|/)bootstrap(?:[@/.-]|$)", "handles": ["bootstrap"] },
+  { "id": "alpine", "label": "Alpine.js", "match": "(?:^|/)alpinejs(?:[@/.-]|$)", "handles": ["alpinejs", "alpine"] },
+  { "id": "lodash", "label": "Lodash", "match": "(?:^|/)lodash(?:[@/.-]|$)", "handles": [] }
+]

@@ -1,0 +1,672 @@
+/*
+ * Strata styles for the Freemius pricing page (Strata > Upgrade).
+ *
+ * The page is drawn by Freemius's own pricing app, which themes itself through custom properties named
+ * --fs-ds-theme-*. This sheet sets those from Strata's tokens and reshapes the parts the properties do not
+ * reach (uppercase text, the big monthly figure, the plan header strip, the buttons, the FAQ blocks), so the
+ * page reads like the rest of Strata: the design system documented at the top of app.css. The app injects
+ * its own stylesheet after this one, so every selector here carries two ids and outranks the app's own
+ * (#root .x and #fs_pricing_app .x). The tokens are copied from app.css, which is not loaded on this page.
+ */
+@font-face { font-family: "Strata Geist"; src: url("../fonts/Geist-Regular.woff2") format("woff2"); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: "Strata Geist"; src: url("../fonts/Geist-Medium.woff2") format("woff2"); font-weight: 500; font-style: normal; font-display: swap; }
+@font-face { font-family: "Strata Geist"; src: url("../fonts/Geist-SemiBold.woff2") format("woff2"); font-weight: 600; font-style: normal; font-display: swap; }
+
+#fs_pricing {
+	/* Tokens, as in app.css. */
+	--s-gray-0: #fff;
+	--s-gray-25: #fafbfb;
+	--s-gray-50: #f6f7f8;
+	--s-gray-100: #eef0f2;
+	--s-gray-150: #e6e9eb;
+	--s-gray-200: #dde1e4;
+	--s-gray-300: #c6ccd1;
+	--s-gray-400: #878f97;
+	--s-gray-500: #6b737b;
+	--s-gray-600: #5b636b;
+	--s-gray-700: #4a525a;
+	--s-gray-800: #2c3238;
+	--s-gray-900: #181c20;
+	--s-brand-50: #ecf7f4;
+	--s-brand-100: #d4eee7;
+	--s-brand-200: #a8dbcd;
+	--s-brand-600: #0b6b5d;
+	--s-brand-700: #095649;
+	--s-brand-800: #08463c;
+	--s-critical: #b32d2e;
+	--s-critical-soft: #fdf2f2;
+	--s-critical-line: #f0c5c5;
+	--s-warning: #8a4b00;
+	--s-warning-soft: #fdf6e9;
+	--s-warning-line: #ecd3a4;
+	--s-notice: #1f5b8c;
+	--s-notice-soft: #eef5fb;
+	--s-notice-line: #bcd2e6;
+	--s-font: "Strata Geist", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+	--s-radius-control: 6px;
+	--s-radius-surface: 10px;
+	--s-shadow: 0 8px 24px rgba(24, 28, 32, 0.12);
+	font-family: var(--s-font);
+	color: var(--s-gray-800);
+}
+
+/* The app's theme, in Strata's colors. */
+#fs_pricing #fs_pricing_app,
+#fs_pricing #fs_pricing_wrapper {
+	--fs-ds-theme-primary-accent-color: var(--s-brand-600);
+	--fs-ds-theme-primary-accent-color-hover: var(--s-brand-700);
+	--fs-ds-theme-primary-green-color: var(--s-brand-600);
+	--fs-ds-theme-primary-red-color: var(--s-critical);
+	--fs-ds-theme-primary-yellow-color: var(--s-warning);
+	--fs-ds-theme-warn-color: var(--s-warning);
+	--fs-ds-theme-error-color: var(--s-critical);
+	--fs-ds-theme-success-color: var(--s-brand-600);
+	--fs-ds-theme-text-color: var(--s-gray-800);
+	--fs-ds-theme-heading-text-color: var(--s-gray-900);
+	--fs-ds-theme-muted-text-color: var(--s-gray-600);
+	--fs-ds-theme-background-color: var(--s-gray-0);
+	--fs-ds-theme-background-shade: var(--s-gray-25);
+	--fs-ds-theme-background-accented: var(--s-gray-100);
+	--fs-ds-theme-background-hover: var(--s-gray-100);
+	--fs-ds-theme-background-dark: var(--s-gray-800);
+	--fs-ds-theme-background-darkest: var(--s-gray-900);
+	--fs-ds-theme-background-overlay: rgba(24, 28, 32, 0.6);
+	--fs-ds-theme-border-color: var(--s-gray-200);
+	--fs-ds-theme-divider-color: var(--s-gray-150);
+	--fs-ds-theme-dark-background-text-color: var(--s-gray-0);
+	--fs-ds-theme-dark-background-muted-text-color: var(--s-gray-300);
+	--fs-ds-theme-button-background-color: var(--s-gray-0);
+	--fs-ds-theme-button-background-hover-color: var(--s-gray-50);
+	--fs-ds-theme-button-border-color: var(--s-gray-300);
+	--fs-ds-theme-button-border-hover-color: var(--s-gray-400);
+	--fs-ds-theme-button-border-focus-color: var(--s-brand-600);
+	--fs-ds-theme-button-text-color: var(--s-gray-800);
+	--fs-ds-theme-button-primary-background-color: var(--s-brand-600);
+	--fs-ds-theme-button-primary-background-hover-color: var(--s-brand-700);
+	--fs-ds-theme-button-primary-border-color: var(--s-brand-600);
+	--fs-ds-theme-button-primary-border-hover-color: var(--s-brand-700);
+	--fs-ds-theme-button-primary-border-focus-color: var(--s-brand-200);
+	--fs-ds-theme-button-primary-text-color: var(--s-gray-0);
+	--fs-ds-theme-button-disabled-background-color: var(--s-gray-50);
+	--fs-ds-theme-button-disabled-border-color: var(--s-gray-200);
+	--fs-ds-theme-button-disabled-text-color: var(--s-gray-400);
+	--fs-ds-theme-notice-info-background: var(--s-notice-soft);
+	--fs-ds-theme-notice-info-border: var(--s-notice-line);
+	--fs-ds-theme-notice-info-color: var(--s-notice);
+	--fs-ds-theme-notice-warn-background: var(--s-warning-soft);
+	--fs-ds-theme-notice-warn-border: var(--s-warning-line);
+	--fs-ds-theme-notice-warn-color: var(--s-warning);
+	--fs-ds-theme-package-popular-background: var(--s-brand-100);
+	--fs-ds-theme-testimonial-star-color: var(--s-brand-600);
+	font-family: var(--s-font);
+	font-size: 14px;
+	line-height: 1.5;
+	color: var(--s-gray-800);
+	background: transparent;
+}
+
+#fs_pricing #fs_pricing_app *,
+#fs_pricing #fs_pricing_app .fs-button,
+#fs_pricing #fs_pricing_app .fs-plan-title,
+#fs_pricing #fs_pricing_app .fs-plan-description,
+#fs_pricing #fs_pricing_app .fs-selected-pricing-cycle,
+#fs_pricing #fs_pricing_app .fs-most-popular,
+#fs_pricing #fs_pricing_app .fs-section-header {
+	text-transform: none;
+	letter-spacing: normal;
+}
+
+#fs_pricing #fs_pricing_app h1,
+#fs_pricing #fs_pricing_app h2,
+#fs_pricing #fs_pricing_app h3,
+#fs_pricing #fs_pricing_app h4 {
+	font-family: var(--s-font);
+	font-weight: 600;
+	color: var(--s-gray-900);
+}
+
+/* Page header: the title and its line, then the product mark. */
+#fs_pricing #fs_pricing_app .fs-app-header .fs-page-title {
+	padding: 24px 0 16px;
+	margin: 0;
+	gap: 12px;
+}
+
+#fs_pricing #fs_pricing_app .fs-app-header .fs-page-title h1 {
+	font-size: 20px;
+	line-height: 1.3;
+}
+
+#fs_pricing #fs_pricing_app .fs-app-header .fs-page-title h3 {
+	font-size: 14px;
+	font-weight: 400;
+	padding: 0;
+	background: transparent;
+	color: var(--s-gray-600);
+}
+
+#fs_pricing #fs_pricing_app .fs-app-header .fs-plugin-title-and-logo {
+	margin: 0 0 24px;
+	padding: 16px 20px;
+	border: 1px solid var(--s-gray-200);
+	border-radius: var(--s-radius-surface);
+	background: var(--s-gray-0);
+	text-align: left;
+}
+
+#fs_pricing #fs_pricing_app .fs-app-header .fs-plugin-title-and-logo .fs-plugin-logo {
+	width: 40px;
+	height: 40px;
+	margin: 0 12px 0 0;
+	border-radius: var(--s-radius-control);
+}
+
+#fs_pricing #fs_pricing_app .fs-app-header .fs-plugin-title-and-logo h1 {
+	font-size: 16px;
+	margin: 0;
+}
+
+#fs_pricing #fs_pricing_app .fs-app-main .fs-section--plans-and-pricing {
+	padding: 0;
+}
+
+/* Plan cards: hairline borders, surface radius, no bottom bar. */
+#fs_pricing #fs_pricing_app .fs-section--packages .fs-packages {
+	gap: 16px;
+	margin-bottom: 32px;
+	border-radius: 0;
+}
+
+#fs_pricing #fs_pricing_app .fs-package {
+	background: var(--s-gray-0);
+	border: 1px solid var(--s-gray-200);
+	border-radius: var(--s-radius-surface);
+	width: 300px;
+}
+
+#fs_pricing #fs_pricing_app .fs-package:first-child,
+#fs_pricing #fs_pricing_app .fs-package + .fs-package,
+#fs_pricing #fs_pricing_app .fs-package:last-child {
+	border: 1px solid var(--s-gray-200);
+	border-radius: var(--s-radius-surface);
+}
+
+#fs_pricing #fs_pricing_app .fs-package .fs-plan-title,
+#fs_pricing #fs_pricing_app .fs-package:not(.fs-featured-plan):first-child .fs-plan-title,
+#fs_pricing #fs_pricing_app .fs-package:not(.fs-featured-plan):last-child .fs-plan-title {
+	padding: 16px 20px 0;
+	font-size: 16px;
+	font-weight: 600;
+	color: var(--s-gray-900);
+	background: transparent;
+	border: 0;
+	border-radius: 9px 9px 0 0;
+	text-align: left;
+}
+
+#fs_pricing #fs_pricing_app .fs-package.fs-featured-plan {
+	border-color: var(--s-brand-600);
+	box-shadow: inset 0 3px 0 var(--s-brand-600);
+}
+
+#fs_pricing #fs_pricing_app .fs-package.fs-featured-plan .fs-plan-title {
+	color: var(--s-gray-900);
+	background: transparent;
+}
+
+#fs_pricing #fs_pricing_app .fs-package.fs-featured-plan .fs-most-popular {
+	font-size: 12px;
+	font-weight: 500;
+	line-height: 2.8em;
+	color: var(--s-brand-700);
+	background: var(--s-brand-50);
+	border: 1px solid var(--s-brand-200);
+	border-bottom: 0;
+	border-radius: var(--s-radius-surface) var(--s-radius-surface) 0 0;
+}
+
+#fs_pricing #fs_pricing_app .fs-package .fs-package-content {
+	padding: 0 0 20px;
+	text-align: left;
+}
+
+#fs_pricing #fs_pricing_app .fs-package .fs-plan-description {
+	margin: 4px 20px 0;
+	font-size: 13px;
+	line-height: 1.5;
+	color: var(--s-gray-600);
+	min-height: 0;
+}
+
+/* The price: one line in the type scale, the cycle after it in the meta size. */
+#fs_pricing #fs_pricing_app .fs-package .fs-selected-pricing-amount {
+	margin: 16px 20px 0;
+	line-height: 1.2;
+	font-variant-numeric: tabular-nums;
+}
+
+#fs_pricing #fs_pricing_app .fs-package .fs-selected-pricing-amount .fs-currency-symbol,
+#fs_pricing #fs_pricing_app .fs-package .fs-selected-pricing-amount .fs-selected-pricing-amount-integer,
+#fs_pricing #fs_pricing_app .fs-package .fs-selected-pricing-amount .fs-selected-pricing-amount-fraction-container {
+	font-size: 24px;
+	font-weight: 600;
+	color: var(--s-gray-900);
+	margin: 0;
+	vertical-align: baseline;
+	line-height: 1.2;
+}
+
+#fs_pricing #fs_pricing_app .fs-package .fs-selected-pricing-amount .fs-selected-pricing-amount-fraction-container {
+	display: inline;
+}
+
+#fs_pricing #fs_pricing_app .fs-package .fs-selected-pricing-amount .fs-selected-pricing-amount-fraction,
+#fs_pricing #fs_pricing_app .fs-package .fs-selected-pricing-amount .fs-selected-pricing-amount-cycle {
+	display: inline;
+	font-size: 24px;
+	font-weight: 600;
+	color: var(--s-gray-900);
+	position: static;
+	line-height: 1.2;
+}
+
+#fs_pricing #fs_pricing_app .fs-package .fs-selected-pricing-amount .fs-selected-pricing-amount-cycle {
+	font-size: 13px;
+	font-weight: 400;
+	color: var(--s-gray-600);
+	margin-left: 4px;
+}
+
+#fs_pricing #fs_pricing_app .fs-package .fs-selected-pricing-amount .fs-selected-pricing-amount-free {
+	font-size: 24px;
+	font-weight: 600;
+	color: var(--s-gray-900);
+}
+
+#fs_pricing #fs_pricing_app .fs-package .fs-selected-pricing-cycle,
+#fs_pricing #fs_pricing_app .fs-package .fs-selected-pricing-license-quantity,
+#fs_pricing #fs_pricing_app .fs-package .fs-undiscounted-price {
+	margin: 4px 20px 0;
+	font-size: 13px;
+	color: var(--s-gray-600);
+}
+
+#fs_pricing #fs_pricing_app .fs-package.fs-featured-plan .fs-selected-pricing-license-quantity {
+	color: var(--s-gray-600);
+}
+
+/* Licence quantity rows (shown when a plan is sold in more than one size inside one card). */
+#fs_pricing #fs_pricing_app .fs-package .fs-licenses {
+	margin: 12px 20px 0;
+}
+
+#fs_pricing #fs_pricing_app .fs-package .fs-license-quantities .fs-license-quantity-container {
+	font-size: 13px;
+	line-height: 32px;
+	color: var(--s-gray-700);
+	border-top: 1px solid var(--s-gray-150);
+}
+
+#fs_pricing #fs_pricing_app .fs-package .fs-license-quantities .fs-license-quantity-container:last-child {
+	border-bottom: 1px solid var(--s-gray-150);
+}
+
+#fs_pricing #fs_pricing_app .fs-package .fs-license-quantities .fs-license-quantity-discount span {
+	font-size: 12px;
+	padding: 2px 8px;
+	border-radius: 999px;
+	border: 1px solid var(--s-brand-200);
+	color: var(--s-brand-700);
+	background: var(--s-brand-50);
+}
+
+/* Buttons: controls radius, 500 weight, 40px tall. The filled one is the primary action. */
+#fs_pricing #fs_pricing_app .fs-button {
+	font-family: var(--s-font);
+	font-size: 14px;
+	font-weight: 500;
+	line-height: 20px;
+	padding: 10px 16px;
+	min-height: 40px;
+	border-radius: var(--s-radius-control);
+	border: 1px solid var(--s-gray-300);
+	background: var(--s-gray-0);
+	color: var(--s-gray-800);
+	box-shadow: none;
+	transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
+}
+
+#fs_pricing #fs_pricing_app .fs-button:hover:not(:disabled),
+#fs_pricing #fs_pricing_app .fs-button:active:not(:disabled) {
+	background: var(--s-gray-50);
+	border-color: var(--s-gray-400);
+}
+
+#fs_pricing #fs_pricing_app .fs-button:focus:not(:disabled),
+#fs_pricing #fs_pricing_app .fs-button:focus-visible:not(:disabled) {
+	outline: 2px solid var(--s-brand-600);
+	outline-offset: 2px;
+	box-shadow: none;
+}
+
+#fs_pricing #fs_pricing_app .fs-button.fs-button--type-primary,
+#fs_pricing #fs_pricing_app .fs-button.fs-button--approve-trial,
+#fs_pricing #fs_pricing_app .fs-package.fs-featured-plan .fs-upgrade-button {
+	background: var(--s-brand-600);
+	border-color: var(--s-brand-600);
+	color: var(--s-gray-0);
+}
+
+#fs_pricing #fs_pricing_app .fs-button.fs-button--type-primary:hover:not(:disabled),
+#fs_pricing #fs_pricing_app .fs-button.fs-button--type-primary:active:not(:disabled),
+#fs_pricing #fs_pricing_app .fs-button.fs-button--approve-trial:hover:not(:disabled),
+#fs_pricing #fs_pricing_app .fs-package.fs-featured-plan .fs-upgrade-button:hover:not(:disabled) {
+	background: var(--s-brand-700);
+	border-color: var(--s-brand-700);
+}
+
+#fs_pricing #fs_pricing_app .fs-button.fs-button--outline,
+#fs_pricing #fs_pricing_app .fs-button.fs-button--outline:hover:not(:disabled) {
+	padding-top: 10px;
+	padding-bottom: 10px;
+}
+
+#fs_pricing #fs_pricing_app .fs-button:disabled {
+	background: var(--s-gray-50);
+	border-color: var(--s-gray-200);
+	color: var(--s-gray-500);
+	cursor: default;
+}
+
+#fs_pricing #fs_pricing_app .fs-package .fs-upgrade-button-container {
+	padding: 0 20px;
+}
+
+#fs_pricing #fs_pricing_app .fs-package .fs-upgrade-button-container .fs-upgrade-button {
+	margin: 20px 0 4px;
+}
+
+/* Support line and the feature list. */
+#fs_pricing #fs_pricing_app .fs-package .fs-support-and-main-features {
+	margin: 16px 20px 0;
+	padding-top: 16px;
+	border-top: 1px solid var(--s-gray-150);
+}
+
+#fs_pricing #fs_pricing_app .fs-package .fs-support-and-main-features .fs-plan-support {
+	margin-bottom: 12px;
+	font-size: 13px;
+	font-weight: 500;
+	color: var(--s-gray-800);
+}
+
+#fs_pricing #fs_pricing_app .fs-package .fs-plan-features {
+	margin: 0;
+	width: 100%;
+	box-sizing: border-box;
+}
+
+#fs_pricing #fs_pricing_app .fs-package .fs-plan-features li {
+	font-size: 13px;
+	line-height: 1.5;
+	margin: 0 0 8px;
+	align-items: flex-start;
+	color: var(--s-brand-600);
+	width: 100%;
+	min-width: 0;
+	box-sizing: border-box;
+}
+
+#fs_pricing #fs_pricing_app .fs-package .fs-plan-features li > span,
+#fs_pricing #fs_pricing_app .fs-package .fs-plan-features li .fs-tooltip {
+	font-size: 13px;
+	line-height: 1.5;
+}
+
+/* The text wraps inside the card: it shrinks as a flex item and never runs past the right edge. */
+#fs_pricing #fs_pricing_app .fs-package .fs-plan-features li .fs-feature-title {
+	margin: 0 0 0 8px;
+	color: var(--s-gray-700);
+	flex: 1 1 0%;
+	min-width: 0;
+	max-width: 100%;
+	white-space: normal;
+	overflow-wrap: anywhere;
+}
+
+/* Annual only: the cycle toggle, when it shows, is a segmented control. */
+#fs_pricing #fs_pricing_app .fs-section--billing-cycles .fs-billing-cycles {
+	display: inline-flex;
+	padding: 2px;
+	border: 1px solid var(--s-gray-200);
+	border-radius: 8px;
+	background: var(--s-gray-50);
+}
+
+#fs_pricing #fs_pricing_app .fs-section--billing-cycles .fs-billing-cycles li,
+#fs_pricing #fs_pricing_app .fs-section--billing-cycles .fs-billing-cycles li:first-child,
+#fs_pricing #fs_pricing_app .fs-section--billing-cycles .fs-billing-cycles li:last-child {
+	border: 0;
+	border-radius: var(--s-radius-control);
+	padding: 6px 12px;
+	font-size: 13px;
+	font-weight: 500;
+	color: var(--s-gray-700);
+}
+
+#fs_pricing #fs_pricing_app .fs-section--billing-cycles .fs-billing-cycles li.fs-selected-billing-cycle {
+	background: var(--s-gray-0);
+	color: var(--s-gray-900);
+	box-shadow: 0 1px 2px rgba(24, 28, 32, 0.08);
+}
+
+#fs_pricing #fs_pricing_app .fs-annual-discount {
+	font-size: 13px;
+	font-weight: 500;
+	color: var(--s-brand-700);
+}
+
+/* Notices: the trial strip and the trial header. */
+#fs_pricing #fs_pricing_app .fs-trial-message {
+	padding: 12px 16px;
+	font-size: 13px;
+	font-weight: 500;
+	color: var(--s-notice);
+	background: var(--s-notice-soft);
+	border: 1px solid var(--s-notice-line);
+	border-radius: var(--s-radius-surface);
+	text-align: left;
+}
+
+#fs_pricing #fs_pricing_app .fs-section--plans-and-pricing .fs-section--trial-header {
+	padding: 20px;
+	border: 1px solid var(--s-gray-200);
+	border-radius: var(--s-radius-surface);
+	background: var(--s-gray-0);
+}
+
+#fs_pricing #fs_pricing_app .fs-section--plans-and-pricing .fs-section--trial-header h2 {
+	font-size: 20px;
+}
+
+#fs_pricing #fs_pricing_app .fs-section--plans-and-pricing .fs-section--trial-header h4 {
+	font-size: 14px;
+	font-weight: 400;
+	color: var(--s-gray-600);
+}
+
+/* Refund promise, and the FAQ as plain panels. */
+#fs_pricing #fs_pricing_app .fs-section--money-back-guarantee .fs-money-back-guarantee-title {
+	font-size: 16px;
+	font-weight: 600;
+	margin-bottom: 8px;
+}
+
+#fs_pricing #fs_pricing_app .fs-section--money-back-guarantee .fs-money-back-guarantee-message {
+	font-size: 13px;
+	line-height: 1.5;
+	color: var(--s-gray-600);
+}
+
+#fs_pricing #fs_pricing_app .fs-app-main .fs-section .fs-section-header {
+	font-size: 16px;
+	font-weight: 600;
+	color: var(--s-gray-900);
+}
+
+#fs_pricing #fs_pricing_app .fs-app-main .fs-section--faq {
+	background: transparent;
+}
+
+#fs_pricing #fs_pricing_app .fs-app-main .fs-section--faq .fs-section--faq-items .fs-section--faq-item {
+	border: 1px solid var(--s-gray-200);
+	border-radius: var(--s-radius-surface);
+	background: var(--s-gray-0);
+	margin-bottom: 16px;
+}
+
+#fs_pricing #fs_pricing_app .fs-app-main .fs-section--faq .fs-section--faq-items .fs-section--faq-item h3 {
+	font-size: 14px;
+	font-weight: 600;
+	padding: 12px 16px;
+	color: var(--s-gray-900);
+	background: var(--s-gray-25);
+	border: 0;
+	border-bottom: 1px solid var(--s-gray-150);
+	border-radius: 9px 9px 0 0;
+}
+
+#fs_pricing #fs_pricing_app .fs-app-main .fs-section--faq .fs-section--faq-items .fs-section--faq-item p {
+	padding: 12px 16px;
+	font-size: 13px;
+	line-height: 1.5;
+	color: var(--s-gray-700);
+}
+
+/* Dialogs: a floating surface with the one soft shadow. */
+#fs_pricing #fs_pricing_app .fs-modal .fs-modal-content-container {
+	border-radius: var(--s-radius-surface);
+	box-shadow: var(--s-shadow);
+	font-family: var(--s-font);
+}
+
+#fs_pricing #fs_pricing_app .fs-modal .fs-modal-header h3 {
+	font-size: 16px;
+	font-weight: 600;
+}
+
+#fs_pricing #fs_pricing_app .fs-modal .fs-modal-footer .fs-button {
+	width: auto;
+}
+
+/* Tooltips keep the app's behaviour; only the surface changes. */
+#fs_pricing #fs_pricing_app .fs-tooltip .fs-tooltip-message {
+	font-family: var(--s-font);
+	font-size: 12px;
+	line-height: 1.5;
+	border-radius: var(--s-radius-control);
+	background: var(--s-gray-900);
+	color: var(--s-gray-0);
+}
+
+@media only screen and (max-width: 768px) {
+	#fs_pricing #fs_pricing_app .fs-package {
+		width: 100%;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	#fs_pricing #fs_pricing_app .fs-button,
+	#fs_pricing #fs_pricing_app .fs-section--packages .fs-packages {
+		transition: none;
+	}
+}
+
+/* One feature list for the plan, below the cards (pricing.js builds it from the first card and sizes it to
+ * the row of cards). Two ids on every rule: the app centres its text and outranks a single id. */
+#fs_pricing #fs_pricing_wrapper.strata-pricing-gathered .fs-package .fs-plan-features,
+#fs_pricing #fs_pricing_wrapper.strata-pricing-gathered .fs-package .fs-plan-support,
+#fs_pricing #fs_pricing_wrapper.strata-pricing-gathered .fs-package .fs-support-and-main-features {
+	display: none;
+}
+
+#fs_pricing #fs_pricing_wrapper .strata-pricing-features {
+	box-sizing: border-box;
+	margin: 0 auto 32px;
+	padding: 20px 24px 24px;
+	border: 1px solid var(--s-gray-200);
+	border-radius: var(--s-radius-surface);
+	background: var(--s-gray-0);
+	text-align: left;
+}
+
+#fs_pricing #fs_pricing_wrapper .strata-pricing-features__heading {
+	margin: 0 0 4px;
+	padding: 0;
+	font-family: var(--s-font);
+	font-size: 16px;
+	font-weight: 600;
+	line-height: 1.4;
+	color: var(--s-gray-900);
+	text-align: left;
+}
+
+#fs_pricing #fs_pricing_wrapper .strata-pricing-features__support {
+	margin: 0 0 16px;
+	padding: 0;
+	font-size: 13px;
+	color: var(--s-gray-600);
+	text-align: left;
+}
+
+#fs_pricing #fs_pricing_wrapper .strata-pricing-features__list {
+	list-style: none;
+	margin: 0;
+	padding: 0;
+	display: grid;
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+	gap: 8px 24px;
+	text-align: left;
+}
+
+#fs_pricing #fs_pricing_wrapper .strata-pricing-features__list li {
+	display: flex;
+	align-items: flex-start;
+	justify-content: flex-start;
+	margin: 0;
+	padding: 0;
+	min-width: 0;
+	font-size: 13px;
+	line-height: 1.5;
+	color: var(--s-brand-600);
+	text-align: left;
+}
+
+#fs_pricing #fs_pricing_wrapper .strata-pricing-features__list li > span,
+#fs_pricing #fs_pricing_wrapper .strata-pricing-features__list li .fs-tooltip {
+	font-size: 13px;
+	line-height: 1.5;
+	flex: 0 0 auto;
+}
+
+#fs_pricing #fs_pricing_wrapper .strata-pricing-features__list li .fs-feature-title {
+	margin: 0 0 0 8px;
+	color: var(--s-gray-700);
+	flex: 1 1 0%;
+	min-width: 0;
+	max-width: none;
+	overflow-wrap: anywhere;
+	text-align: left;
+}
+
+@media only screen and (max-width: 1100px) {
+	#fs_pricing #fs_pricing_wrapper .strata-pricing-features__list {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+}
+
+@media only screen and (max-width: 600px) {
+	#fs_pricing #fs_pricing_wrapper .strata-pricing-features__list {
+		grid-template-columns: minmax(0, 1fr);
+	}
+}

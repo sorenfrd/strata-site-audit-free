@@ -1,0 +1,11 @@
+[
+  { "id": "disable-xmlrpc", "label": "Disables XML-RPC", "any": [ { "hook": "xmlrpc_enabled", "returns": "false" }, { "hook": "xmlrpc_methods" } ] },
+  { "id": "disable-emojis", "label": "Removes the emoji scripts", "any": [ { "remove": "wp_head", "callback": "print_emoji_detection_script" }, { "remove": "wp_print_styles", "callback": "print_emoji_styles" } ] },
+  { "id": "disable-comments", "label": "Turns off comments", "any": [ { "hook": "comments_open", "returns": "false" }, { "hook": "pings_open", "returns": "false" } ] },
+  { "id": "remove-wp-version", "label": "Hides the WordPress version", "any": [ { "remove": "wp_head", "callback": "wp_generator" }, { "hook": "the_generator" } ] },
+  { "id": "allow-svg-uploads", "label": "Changes allowed upload types (usually SVG)", "any": [ { "hook": "upload_mimes" } ] },
+  { "id": "custom-login-logo", "label": "Customizes the login screen", "any": [ { "hook": "login_headerurl" }, { "hook": "login_enqueue_scripts" } ] },
+  { "id": "disable-gutenberg", "label": "Turns off the block editor", "any": [ { "hook": "use_block_editor_for_post", "returns": "false" }, { "hook": "use_block_editor_for_post_type", "returns": "false" } ] },
+  { "id": "heartbeat-control", "label": "Changes the Heartbeat API", "any": [ { "dequeue": "heartbeat" }, { "hook": "heartbeat_settings" } ] },
+  { "id": "limit-revisions", "label": "Limits post revisions", "any": [ { "define": "WP_POST_REVISIONS" }, { "hook": "wp_revisions_to_keep" } ] }
+]
